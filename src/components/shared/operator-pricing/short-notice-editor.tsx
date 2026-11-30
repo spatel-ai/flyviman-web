@@ -1,0 +1,238 @@
+"use client";
+
+import {
+  type QueryKey,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { useState } from "react";
+import { FormAlert } from "@/components/shared/form-alert";
+import { LoadError } from "@/components/shared/load-error";
+import { useUnsavedChangesWarning } from "@/components/shared/use-unsaved-changes-warning";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/components/ui/toast";
+import { apiFetch } from "@/lib/api/client";
+import { messageFor } from "@/lib/api/messages";
+import {
+  ReasonField,
+  reasonProblem,
+  reasonRefusal,
+  staleAdminChange,
+} from "./flyviman-change";
+import { ShortNoticeFields } from "./short-notice-fields";
+import {
+  checkDraft,
+  draftFromView,
+  toBody,
+  type ShortNoticeDraft,
+  type ShortNoticeSource,
+  type ShortNoticeView,
+} from "./short-notice-schema";
+
+/** Where the curve in force comes from, in words. */
+export function sourceLabel(view: ShortNoticeView): string {
+  if (!view.masterEnabled) return "Turned off by Flyviman";
+  const labels: Record<ShortNoticeSource, string> = {
+    AIRCRAFT: "Using this aircraft's own curve",
+    OPERATOR: "Using the operator's fleet curve",
+    CATEGORY: "Using Flyviman's default",
+    PLATFORM: "Using Flyviman's default",
+  };
+  return labels[view.effective.source];
+}
+
+/**
+ * The short-notice curve at one level (the fleet, or one aircraft),
+ * loaded from `endpoint` and saved to it, always with a reason (admin only).
+ */
+export function ShortNoticeCard({
+  endpoint,
+  queryKey,
+  readOnly = false,
+  title = "Short-notice pricing",
+  description,
+  level = "fleet",
+  onSaved,
+  onStale,
+}: {
+  endpoint: string;
+  queryKey: QueryKey;
+  /** Shown but not changeable (suspended, not allowed, or not approved). */
+  readOnly?: boolean;
+  title?: string;
+  description?: string;
+  level?: "fleet" | "aircraft";
+  onSaved?: () => void;
+  onStale?: () => void;
+}) {
+  const view = useQuery({
+    queryKey,
+    queryFn: () => apiFetch<ShortNoticeView>(endpoint),
+  });
+  const heading = <h2 className="text-title">{title}</h2>;
+  if (view.isPending) {
+    return (
+      <div role="status" aria-label="Loading short-notice pricing">
+        <Skeleton className="h-64" />
+      </div>
+    );
+  }
+  if (view.isError) {
+    return (
+      <LoadError
+        what="short-notice pricing"
+        error={view.error}
+        onRetry={() => void view.refetch()}
+      />
+    );
+  }
+  return (
+    <Card
+      variant="raised"
+      role="region"
+      aria-label={title}
+      className="flex flex-col gap-4"
+    >
+      {heading}
+      <ShortNoticeBody
+        // A refetch after a save, or another change, starts the form afresh.
+        key={JSON.stringify(view.data.data)}
+        view={view.data.data}
+        endpoint={endpoint}
+        queryKey={queryKey}
+        readOnly={readOnly}
+        description={description}
+        level={level}
+        onSaved={onSaved}
+        onStale={onStale}
+      />
+    </Card>
+  );
+}
+
+function ShortNoticeBody({
+  view,
+  endpoint,
+  queryKey,
+  readOnly,
+  description,
+  level,
+  onSaved,
+  onStale,
+}: {
+  view: ShortNoticeView;
+  endpoint: string;
+  queryKey: QueryKey;
+  readOnly: boolean;
+  description?: string;
+  level: "fleet" | "aircraft";
+  onSaved?: () => void;
+  onStale?: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const initial = draftFromView(view);
+  const [draft, setDraft] = useState<ShortNoticeDraft>(initial);
+  const [reason, setReason] = useState("");
+  const [reasonError, setReasonError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
+  useUnsavedChangesWarning(dirty);
+  // Flyviman has switched it off: nothing below it can be changed.
+  const locked = readOnly || !view.masterEnabled;
+
+  const save = useMutation({
+    mutationFn: (body: object) =>
+      apiFetch<ShortNoticeView>(endpoint, {
+        method: "PUT",
+        body: { ...body, reason: reason.trim() },
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey });
+      toast({ title: "Short-notice pricing saved", tone: "success" });
+      setReason("");
+      onSaved?.();
+    },
+    onError: (error) => {
+      const refused = reasonRefusal(error);
+      if (refused) {
+        setReasonError(refused);
+        return;
+      }
+      const stale = staleAdminChange(error);
+      if (stale) {
+        void queryClient.invalidateQueries({ queryKey });
+        onStale?.();
+      }
+      setFormError(stale ?? messageFor(error));
+    },
+  });
+
+  function submit() {
+    setFormError(null);
+    const check = checkDraft(draft);
+    if (!draft.inherit && !check.curve) return;
+    const problem = reasonProblem(reason);
+    setReasonError(problem);
+    if (problem) return;
+    const body = toBody(draft, check.curve);
+    if (body) save.mutate(body);
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-body-sm font-medium" data-testid="short-notice-source">
+        {sourceLabel(view)}
+      </p>
+      <p className="max-w-reading text-body-sm text-muted">
+        {description ??
+          "Estimates for a short-notice departure rise by a multiplier on the operator's price. Quotes the operator sends are never changed."}
+      </p>
+      {!view.masterEnabled ? (
+        <p role="status" className="text-body-sm text-muted">
+          Short-notice pricing is turned off for all aircraft or for this
+          category, so this curve does not apply and cannot be changed.
+        </p>
+      ) : null}
+      <FormAlert message={formError} />
+      <ShortNoticeFields
+        value={draft}
+        onChange={(next) => {
+          setFormError(null);
+          setDraft(next);
+        }}
+        platformDefault={view.platformDefault}
+        readOnly={locked}
+        inheritLabel={
+          level === "aircraft" ? "Use the fleet curve" : "Use the default"
+        }
+        inheritedHidden={view.own !== null}
+      />
+      {!locked ? (
+        <ReasonField
+          value={reason}
+          onChange={(value) => {
+            setReason(value);
+            setReasonError(null);
+          }}
+          error={reasonError}
+        />
+      ) : null}
+      {locked ? null : (
+        <div>
+          <Button
+            type="button"
+            loading={save.isPending}
+            disabled={!dirty}
+            onClick={submit}
+          >
+            Save short-notice pricing
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}

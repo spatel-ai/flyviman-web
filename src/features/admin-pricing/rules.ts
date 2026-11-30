@@ -1,6 +1,7 @@
 import type { Schemas } from "@/lib/api/types";
 import type { PricingRule } from "@/lib/pricing-rules";
 import { formatMoney, paiseToRupees } from "@/lib/format/money";
+import { describeShortNotice } from "./short-notice-rules-schema";
 
 export type RuleType = Schemas["CreatePricingRuleDto"]["type"];
 
@@ -255,6 +256,8 @@ const OPERATOR_TYPE_LABELS: Record<string, string> = {
   HOURLY_RATE: "Hourly rate",
   LANDING: "Landing charge",
   HANDLING: "Handling charge",
+  // Managed in its own section (short-notice-rules.tsx), not by the generic form.
+  SHORT_NOTICE: "Short-notice pricing",
 };
 
 export function ruleLabel(type: string): string {
@@ -304,6 +307,8 @@ export function describeConfig(
       return `${num(config, "rateFactor") ?? "?"} × hourly rate, free within ${
         num(config, "freeWithinKm") ?? 0
       } km`;
+    case "SHORT_NOTICE":
+      return describeShortNotice(config);
     case "HOURLY_RATE":
       return `${formatMoney(num(config, "amountMinor") ?? 0, "INR", { dropZeroDecimals: true })} an hour`;
     case "LANDING":

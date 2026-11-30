@@ -68,6 +68,17 @@ function serve(
     if (path === `admin/operators/${ID}/pricing`) {
       return Promise.resolve(ok(pricing));
     }
+    if (path === `admin/operators/${ID}/pricing/short-notice`) {
+      const curve = { enabled: true, steps: [{ minDays: 0, factor: 1.5 }] };
+      return Promise.resolve(
+        ok({
+          own: null,
+          effective: { ...curve, source: "PLATFORM" },
+          masterEnabled: true,
+          platformDefault: curve,
+        }),
+      );
+    }
     const route = routes[path];
     if (route) return route();
     return Promise.reject(new Error(`Unexpected request: ${path}`));
@@ -182,7 +193,10 @@ describe("OperatorDetail", () => {
     expect(await within(section).findByText("VT-SKY")).toBeInTheDocument();
     expect(within(section).getByText(/1,80,000 per hour/)).toBeInTheDocument();
     expect(within(section).getByText("includes GST")).toBeInTheDocument();
-    expect(within(section).queryByRole("button")).not.toBeInTheDocument();
+    // Nothing can be changed; the short-notice curves can still be opened to read.
+    expect(
+      within(section).queryByRole("button", { name: /Change|Save/ }),
+    ).not.toBeInTheDocument();
   });
 
   it("lets finance change an approved operator's defaults and each aircraft's rates", async () => {

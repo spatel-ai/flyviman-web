@@ -117,6 +117,18 @@ export const queryKeys = {
       "aircraft",
       aircraftId,
     ] as const,
+  adminOperatorShortNotice: (id: string) =>
+    ["admin", "operators", id, "pricing", "short-notice"] as const,
+  adminAircraftShortNotice: (operatorId: string, aircraftId: string) =>
+    [
+      "admin",
+      "operators",
+      operatorId,
+      "pricing",
+      "aircraft",
+      aircraftId,
+      "short-notice",
+    ] as const,
   adminPriceCalculations: (filter: object) =>
     ["admin", "price-calculations", "list", filter] as const,
   adminPriceCalculation: (id: string) =>
