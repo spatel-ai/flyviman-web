@@ -126,4 +126,9 @@ export const HOME = {
       },
     ] satisfies readonly FaqItem[],
   },
+  /** The offer strip's heading (features/home/offer-strip.tsx). Our own words (CR-3b), not the live site's. */
+  offers: {
+    heading: "Offers",
+    lead: "Seasonal routes and limited windows, picked by our team.",
+  },
 } as const;

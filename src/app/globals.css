@@ -774,3 +774,110 @@ body {
     transition: transform 250ms var(--ease-in-out);
   }
 }
+
+/*
+ * Offer illustrations (components/shared/offer-art/). Every colour is mixed
+ * from the theme tokens: a pale day in the light theme, a night in the dark
+ * one, where near layers go darkest and the sun becomes a moon.
+ */
+.offer-art {
+  --art-sky-top: color-mix(in oklab, var(--accent) 26%, var(--background));
+  --art-sky-low: color-mix(in oklab, var(--accent) 5%, var(--background));
+  --art-sun: var(--background);
+  --art-halo: color-mix(in oklab, var(--background) 35%, transparent);
+  --art-far: color-mix(in oklab, var(--accent) 20%, var(--surface));
+  --art-mid: color-mix(in oklab, var(--accent) 40%, var(--surface));
+  --art-near: color-mix(in oklab, var(--accent) 82%, var(--foreground));
+  --art-water-top: color-mix(in oklab, var(--accent) 30%, var(--background));
+  --art-water-deep: color-mix(in oklab, var(--accent) 52%, var(--background));
+  --art-shimmer: var(--background);
+  --art-sand: color-mix(in oklab, var(--accent) 9%, var(--surface));
+  --art-snow: var(--background);
+  --art-mist: var(--background);
+  --art-runway: color-mix(in oklab, var(--accent) 12%, var(--surface));
+  --art-marking: var(--background);
+  --art-light: var(--background);
+  --art-line: color-mix(in oklab, var(--foreground) 70%, transparent);
+  --art-dot: var(--foreground);
+  --art-code: color-mix(in oklab, var(--foreground) 80%, transparent);
+  --art-craft: var(--foreground);
+  display: block;
+}
+
+.offer-art__code {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+:root[data-theme="dark"] .offer-art {
+  --art-sky-top: color-mix(in oklab, var(--accent) 12%, var(--background));
+  --art-sky-low: color-mix(in oklab, var(--accent) 20%, var(--background));
+  --art-sun: color-mix(in oklab, var(--color-on-photo) 88%, var(--accent));
+  --art-halo: color-mix(in oklab, var(--accent) 16%, transparent);
+  --art-far: color-mix(in oklab, var(--accent) 34%, var(--background));
+  --art-mid: color-mix(in oklab, var(--accent) 17%, var(--background));
+  --art-near: color-mix(in oklab, var(--accent) 7%, var(--background));
+  --art-water-top: color-mix(in oklab, var(--accent) 20%, var(--background));
+  --art-water-deep: color-mix(in oklab, var(--accent) 5%, var(--background));
+  --art-shimmer: color-mix(in oklab, var(--color-on-photo) 70%, transparent);
+  --art-sand: color-mix(in oklab, var(--accent) 12%, var(--surface));
+  --art-snow: color-mix(in oklab, var(--color-on-photo) 72%, var(--accent));
+  --art-mist: color-mix(in oklab, var(--accent) 24%, var(--background));
+  --art-runway: color-mix(in oklab, var(--accent) 13%, var(--background));
+  --art-marking: color-mix(in oklab, var(--color-on-photo) 60%, transparent);
+  --art-light: color-mix(in oklab, var(--color-on-photo) 90%, var(--accent));
+}
+
+/*
+ * Offer card motion (features/home/offer-strip.tsx). Level 4: when the card
+ * is revealed the route arc draws in once (stroke-dashoffset on the arc's
+ * mask) and the aircraft and destination then fade in. Level 1: on hover the
+ * aircraft glides a short way along the arc. The drawing at rest is the
+ * final state: no motion without a reveal, in the admin picker, or under
+ * reduced motion.
+ */
+.offer-art__draw {
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 0;
+}
+
+.offer-art__glide {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .offer-card .offer-art__draw {
+    transition: stroke-dashoffset var(--duration-slit) var(--ease-in-out)
+      calc(var(--reveal-index, 0) * var(--stagger-reveal) + 200ms);
+  }
+
+  .offer-card .offer-art__craft,
+  .offer-card .offer-art__arrive {
+    transition: opacity 450ms var(--ease-emphasis)
+      calc(var(--reveal-index, 0) * var(--stagger-reveal) + 800ms);
+  }
+
+  [data-reveal="waiting"] .offer-card .offer-art__draw {
+    stroke-dashoffset: 1;
+    transition: none;
+  }
+
+  [data-reveal="waiting"] .offer-card .offer-art__craft,
+  [data-reveal="waiting"] .offer-card .offer-art__arrive {
+    opacity: 0;
+    transition: none;
+  }
+
+  .offer-card .offer-art__glide {
+    transition: transform 450ms var(--ease-emphasis);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .offer-card:hover .offer-art__glide {
+      transform: translate(var(--glide-x), var(--glide-y))
+        rotate(var(--glide-r));
+    }
+  }
+}

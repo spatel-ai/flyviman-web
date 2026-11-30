@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
+import { OfferArt } from "@/components/shared/offer-art/offer-art";
 import { FormAlert } from "@/components/shared/form-alert";
 import { LoadError } from "@/components/shared/load-error";
 import { Badge } from "@/components/ui/badge";
@@ -368,6 +369,11 @@ function ItemForm({
               src={offer.localPreview}
               alt=""
               className="mb-3 aspect-video w-full rounded-md object-cover"
+            />
+          ) : isOffer && offer.artwork && !offer.hasImage ? (
+            <OfferArt
+              artwork={offer.artwork}
+              className="mb-3 aspect-16/10 w-full rounded-md"
             />
           ) : null}
           <p className="mt-2 whitespace-pre-line text-body text-muted">

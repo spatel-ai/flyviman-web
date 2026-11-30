@@ -408,7 +408,7 @@ export interface paths {
     };
     /**
      * Offers on show now
-     * @description Published offers inside their start and end dates, whose promotion (if any) is still running and whose picture exists. In display order. `imageUrl` is a path on this API. Cacheable for a minute.
+     * @description Published offers inside their start and end dates, whose promotion (if any) is still running and that have a picture in storage or a built-in `artwork` (a missing picture falls back to the artwork, else the offer is hidden). In display order. `imageUrl` is a path on this API. Cacheable for a minute.
      */
     get: operations["ContentController_offers"];
     put?: never;
@@ -550,7 +550,7 @@ export interface paths {
     put?: never;
     /**
      * Create an offer
-     * @description A draft unless `published` is true. Upload the picture first (`POST /uploads/presign` with purpose `MARKETING_IMAGE`, JPEG or PNG) and send its `fileId` as `imageFileId`. `ctaPath` must be a page on this site; `promoCode` is for a super administrator only (403 `FORBIDDEN` for operations) and must name a promotion running now (400 otherwise). Publishing needs a picture, button label and path. Audited.
+     * @description A draft unless `published` is true. Upload the picture first (`POST /uploads/presign` with purpose `MARKETING_IMAGE`, JPEG or PNG) and send its `fileId` as `imageFileId`. `ctaPath` must be a page on this site; `promoCode` is for a super administrator only (403 `FORBIDDEN` for operations) and must name a promotion running now (400 otherwise). Or send `artwork` (coast, mountains, empty-leg or skyline) for a built-in illustration; the picture wins when both are set. Publishing needs a picture or an artwork, a button label and a path. Audited.
      */
     post: operations["AdminOffersController_create"];
     delete?: never;
@@ -4395,10 +4395,15 @@ export interface components {
        */
       ctaPath: string;
       /**
-       * @description Path of the offer picture (public, cacheable).
+       * @description Path of the offer picture (public, cacheable); null when the offer has none or its file is missing.
        * @example /api/v1/content/offer-images/6f0c...
        */
-      imageUrl: string;
+      imageUrl: string | null;
+      /**
+       * @description Built-in illustration; the web app shows it when `imageUrl` is null.
+       * @enum {string|null}
+       */
+      artwork: "coast" | "mountains" | "empty-leg" | "skyline" | null;
       /** @example WINTER10 */
       promoCode: string | null;
       /**
@@ -4435,6 +4440,11 @@ export interface components {
        * @description Offers only: the uploaded picture.
        */
       imageFileId: string | null;
+      /**
+       * @description Offers only: a built-in illustration, shown when there is no picture.
+       * @enum {string|null}
+       */
+      artwork: "coast" | "mountains" | "empty-leg" | "skyline" | null;
       /** @description Offers only. */
       ctaLabel: string | null;
       /** @description Offers only. */
@@ -4473,9 +4483,11 @@ export interface components {
       published?: boolean;
       /**
        * Format: uuid
-       * @description A published offer needs a picture, a button label and a button path; `body` is one line, up to 200 characters.
+       * @description A published offer needs a picture or an artwork, a button label and a button path; `body` is one line, up to 200 characters.
        */
       imageFileId?: string;
+      /** @enum {string} */
+      artwork?: "coast" | "mountains" | "empty-leg" | "skyline";
       /** @example Search charters */
       ctaLabel?: string;
       /**
@@ -4502,6 +4514,8 @@ export interface components {
       published?: boolean;
       /** Format: uuid */
       imageFileId?: string | null;
+      /** @enum {string|null} */
+      artwork?: "coast" | "mountains" | "empty-leg" | "skyline" | null;
       ctaLabel?: string | null;
       ctaPath?: string | null;
       promoCode?: string | null;

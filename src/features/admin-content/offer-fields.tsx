@@ -1,6 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import {
+  OFFER_ARTWORKS,
+  OfferArt,
+  isOfferArtwork,
+  type OfferArtwork,
+} from "@/components/shared/offer-art/offer-art";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { messageFor } from "@/lib/api/messages";
 import type { Schemas } from "@/lib/api/types";
@@ -14,7 +21,10 @@ type Item = Schemas["ContentItemResponseDto"];
 const IMAGE_TYPES = ["image/jpeg", "image/png"];
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 
-/** The offer-only fields of the content form: picture, button, code, window. */
+/**
+ * The offer-only fields of the content form: illustration or picture,
+ * button, code, window.
+ */
 export function useOfferFields(item?: Item) {
   const start = toLocalParts(item?.startsAt);
   const end = toLocalParts(item?.endsAt);
@@ -33,6 +43,8 @@ export function useOfferFields(item?: Item) {
   const [uploading, setUploading] = useState(false);
   const [imageError, setImageError] = useState<string | null>(null);
   const hasImage = Boolean(imageFileId ?? item?.imageFileId);
+  const savedArtwork = isOfferArtwork(item?.artwork) ? item.artwork : null;
+  const [artwork, setArtwork] = useState<OfferArtwork | null>(savedArtwork);
 
   async function choose(file: File | null) {
     setImageError(null);
@@ -66,8 +78,11 @@ export function useOfferFields(item?: Item) {
     if (startsAt && endsAt && endsAt <= startsAt) {
       return "The end must be after the start.";
     }
-    if (published && (!hasImage || !ctaLabel.trim() || !ctaPath.trim())) {
-      return "A published offer needs a picture, a button label and a button path.";
+    if (
+      published &&
+      ((!hasImage && !artwork) || !ctaLabel.trim() || !ctaPath.trim())
+    ) {
+      return "A published offer needs an illustration or a picture, a button label and a button path.";
     }
     return null;
   }
@@ -76,6 +91,8 @@ export function useOfferFields(item?: Item) {
   function payload() {
     return {
       ...(imageFileId ? { imageFileId } : {}),
+      // Sent only when it changes, so an offer without one sends nothing.
+      ...(artwork !== savedArtwork ? { artwork } : {}),
       ctaLabel: ctaLabel.trim() || null,
       ctaPath: ctaPath.trim() || null,
       ...(canLinkPromo ? { promoCode: promoCode.trim() || null } : {}),
@@ -86,8 +103,52 @@ export function useOfferFields(item?: Item) {
 
   const element = (
     <>
+      <fieldset className="flex min-w-0 flex-col gap-1.5">
+        <legend className="mb-1.5 text-body-sm font-medium text-foreground">
+          Illustration
+        </legend>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {OFFER_ARTWORKS.map((option) => (
+            <label key={option.key} className="group flex flex-col gap-1">
+              <input
+                type="radio"
+                name="offer-artwork"
+                value={option.key}
+                checked={artwork === option.key}
+                onChange={() => setArtwork(option.key)}
+                className="peer sr-only"
+              />
+              <span className="overflow-hidden rounded-sm border border-border ring-accent ring-offset-2 ring-offset-surface-raised peer-checked:border-accent peer-checked:ring-2 peer-focus-visible:ring-2">
+                <OfferArt
+                  artwork={option.key}
+                  className="aspect-16/10 w-full"
+                />
+              </span>
+              <span className="text-caption text-muted peer-checked:font-medium peer-checked:text-foreground">
+                {option.label}
+              </span>
+            </label>
+          ))}
+        </div>
+        <p className="text-caption text-muted">
+          {artwork
+            ? "Shown when the offer has no picture."
+            : "Choose one, or upload a picture below."}
+        </p>
+        {artwork ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="self-start"
+            onClick={() => setArtwork(null)}
+          >
+            No illustration
+          </Button>
+        ) : null}
+      </fieldset>
       <Input
-        label="Picture"
+        label="Upload a picture instead"
         type="file"
         accept={IMAGE_TYPES.join(",")}
         hint={
@@ -95,7 +156,7 @@ export function useOfferFields(item?: Item) {
             ? "Uploading…"
             : hasImage
               ? "A picture is attached. Choose another file to replace it."
-              : "JPEG or PNG, up to 10 MB. Landscape works best."
+              : "Optional. JPEG or PNG, up to 10 MB, landscape. A picture replaces the illustration."
         }
         error={imageError ?? undefined}
         disabled={uploading}
@@ -155,5 +216,14 @@ export function useOfferFields(item?: Item) {
     </>
   );
 
-  return { element, problem, payload, localPreview, ctaLabel, uploading };
+  return {
+    element,
+    problem,
+    payload,
+    localPreview,
+    hasImage,
+    artwork,
+    ctaLabel,
+    uploading,
+  };
 }
