@@ -213,6 +213,7 @@ function ShortNoticeBody({
       />
       {!locked ? (
         <ReasonField
+          hint="Kept in the audit record. Operators never see the short-notice curve or this reason."
           value={reason}
           onChange={(value) => {
             setReason(value);

@@ -24,15 +24,17 @@ export function ReasonField({
   value,
   onChange,
   error,
+  hint = "Kept in the audit record and sent to the operator's administrators. Do not include amounts: the operator sees them on its pricing page.",
 }: {
   value: string;
   onChange: (value: string) => void;
   error: string | null;
+  hint?: string;
 }) {
   return (
     <Textarea
       label="Reason for the change"
-      hint="Kept in the audit record and sent to the operator's administrators. Do not include amounts: the operator sees them on its pricing page."
+      hint={hint}
       rows={3}
       maxLength={REASON_MAX}
       value={value}
