@@ -244,7 +244,9 @@ for (const scheme of ["light", "dark"] as const) {
         // A full-page capture would draw the fixed phone tab bar part-way
         // down the image: lay it out in the page for the capture only.
         await page.addStyleTag({
-          content: 'nav[aria-label="Primary"] { position: static !important; }',
+          // The announcement and offers change by hand: out of the home shot.
+          content:
+            'nav[aria-label="Primary"] { position: static !important; } [data-testid="home-banner"], [data-testid="offer-strip"] { display: none !important; }',
         });
 
         await expect(page).toHaveScreenshot(`${shot.name}-${scheme}.png`, {
