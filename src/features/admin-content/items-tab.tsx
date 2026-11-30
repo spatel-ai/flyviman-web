@@ -32,17 +32,18 @@ import { apiFetch } from "@/lib/api/client";
 import { messageFor } from "@/lib/api/messages";
 import { queryKeys } from "@/lib/api/query-keys";
 import type { Schemas } from "@/lib/api/types";
+import { useOfferFields } from "./offer-fields";
 
 type Item = Schemas["ContentItemResponseDto"];
 
 interface Props {
-  path: "banners" | "faqs";
+  path: "banners" | "faqs" | "offers";
   noun: string;
   titleLabel: string;
   bodyLabel: string;
 }
 
-/** Banners and questions: the same list, form and publish switch. */
+/** Banners, questions and offers: the same list, form and publish switch. */
 export function ItemsTab({ path, noun, titleLabel, bodyLabel }: Props) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -215,7 +216,7 @@ function ItemForm({
   bodyLabel,
   onDone,
 }: {
-  path: string;
+  path: Props["path"];
   item?: Item;
   titleLabel: string;
   bodyLabel: string;
@@ -229,6 +230,8 @@ function ItemForm({
   const [published, setPublished] = useState(Boolean(item?.publishedAt));
   const [preview, setPreview] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const isOffer = path === "offers";
+  const offer = useOfferFields(item);
 
   const save = useMutation({
     mutationFn: () => {
@@ -237,6 +240,7 @@ function ItemForm({
         body: body.trim(),
         sortOrder: Number(sortOrder) || 0,
         published,
+        ...(isOffer ? offer.payload() : {}),
       };
       return item
         ? apiFetch(`admin/content/${path}/${item.id}`, {
@@ -266,6 +270,11 @@ function ItemForm({
       );
       return;
     }
+    const offerProblem = isOffer ? offer.problem(published) : null;
+    if (offerProblem) {
+      setError(offerProblem);
+      return;
+    }
     setError(null);
     save.mutate();
   }
@@ -282,9 +291,10 @@ function ItemForm({
       <Textarea
         label={bodyLabel}
         value={body}
-        maxLength={5000}
+        maxLength={isOffer ? 200 : 5000}
         onChange={(event) => setBody(event.target.value)}
       />
+      {isOffer ? offer.element : null}
       <div className="grid grid-cols-2 gap-3">
         <Input
           label="Region"
@@ -323,9 +333,20 @@ function ItemForm({
           className="rounded-md border border-border bg-surface-raised p-4"
         >
           <p className="text-body font-semibold">{title || titleLabel}</p>
+          {isOffer && offer.localPreview ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={offer.localPreview}
+              alt=""
+              className="mb-3 aspect-video w-full rounded-md object-cover"
+            />
+          ) : null}
           <p className="mt-2 whitespace-pre-line text-body text-muted">
             {body || bodyLabel}
           </p>
+          {isOffer && offer.ctaLabel ? (
+            <p className="mt-3 text-body-sm font-medium">{offer.ctaLabel}</p>
+          ) : null}
         </div>
       ) : null}
       <DialogFooter>
@@ -334,7 +355,12 @@ function ItemForm({
             Cancel
           </Button>
         </DialogClose>
-        <Button type="submit" className="h-10" loading={save.isPending}>
+        <Button
+          type="submit"
+          className="h-10"
+          loading={save.isPending}
+          disabled={offer.uploading}
+        >
           Save
         </Button>
       </DialogFooter>

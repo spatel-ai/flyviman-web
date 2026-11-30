@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { CategoryTiles } from "@/features/home/category-tiles";
+import { OfferStrip } from "@/features/home/offer-strip";
 import { HomeBanner } from "@/features/home/home-banner";
 import { Hero } from "@/features/home/hero";
 import { TrustStrip } from "@/features/home/trust-strip";
@@ -13,6 +14,9 @@ export default function HomePage() {
       </Suspense>
       <Hero />
       <CategoryTiles />
+      <Suspense fallback={null}>
+        <OfferStrip />
+      </Suspense>
       <TrustStrip />
     </PageTransition>
   );

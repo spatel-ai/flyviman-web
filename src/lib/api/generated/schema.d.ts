@@ -399,6 +399,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/content/offers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Offers on show now
+     * @description Published offers inside their start and end dates, whose promotion (if any) is still running and whose picture exists. In display order. `imageUrl` is a path on this API. Cacheable for a minute.
+     */
+    get: operations["ContentController_offers"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/content/offer-images/{fileId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The picture of an offer
+     * @description Public. Only pictures attached to an offer; 404 for any other file. Immutable: a changed picture has a new id.
+     */
+    get: operations["ContentController_offerImage"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/admin/content/banners": {
     parameters: {
       query?: never;
@@ -495,6 +535,54 @@ export interface paths {
     patch: operations["AdminFaqsController_update"];
     trace?: never;
   };
+  "/api/v1/admin/content/offers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List offers
+     * @description Drafts and published, in display order.
+     */
+    get: operations["AdminOffersController_list"];
+    put?: never;
+    /**
+     * Create an offer
+     * @description A draft unless `published` is true. Upload the picture first (`POST /documents/presign` with purpose `MARKETING_IMAGE`, JPEG or PNG) and send its `fileId` as `imageFileId`. `ctaPath` must be a page on this site; `promoCode` must be an existing promotion (400 otherwise). Publishing needs a picture, button label and path. Audited.
+     */
+    post: operations["AdminOffersController_create"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/content/offers/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Delete an offer
+     * @description Also deletes its picture. Audited.
+     */
+    delete: operations["AdminOffersController_remove"];
+    options?: never;
+    head?: never;
+    /**
+     * Change, publish or unpublish an offer
+     * @description A replaced picture is deleted. Send `null` to clear an optional field. Audited with the values before and after.
+     */
+    patch: operations["AdminOffersController_update"];
+    trace?: never;
+  };
   "/api/v1/admin/content/policies": {
     parameters: {
       query?: never;
@@ -565,6 +653,46 @@ export interface paths {
      * @description The channel is in the body. The text must keep every placeholder the built-in wording uses and add none (400 `VALIDATION_ERROR` otherwise). Send `baseVersion` (the `version` loaded): 409 `CONTENT_VERSION_CONFLICT` if the template was changed meanwhile; nothing is written. Audited with the wording before and after.
      */
     put: operations["AdminPoliciesController_updateTemplate"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/uploads/presign": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Get a signed URL to upload a file to
+     * @description Send the file to `upload.url` with `upload.method` and `upload.headers`, then attach `fileId` to a record. PDF, JPEG or PNG, 10 MB at most.
+     */
+    post: operations["DocumentsController_presign"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/documents/{id}/download": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get a short-lived link to download a file
+     * @description Answers 404 for a file the caller may not read.
+     */
+    get: operations["DocumentsController_download"];
+    put?: never;
     post?: never;
     delete?: never;
     options?: never;
@@ -1059,46 +1187,6 @@ export interface paths {
      * @description A rejection needs a reason. Audited.
      */
     post: operations["AdminOperatorsController_verifyDocument"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/uploads/presign": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Get a signed URL to upload a file to
-     * @description Send the file to `upload.url` with `upload.method` and `upload.headers`, then attach `fileId` to a record. PDF, JPEG or PNG, 10 MB at most.
-     */
-    post: operations["DocumentsController_presign"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/documents/{id}/download": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Get a short-lived link to download a file
-     * @description Answers 404 for a file the caller may not read.
-     */
-    get: operations["DocumentsController_download"];
-    put?: never;
-    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -4219,6 +4307,33 @@ export interface components {
       /** @description Plain text, never HTML. A banner message, or the answer. */
       body: string;
     };
+    PublicOfferResponseDto: {
+      /** Format: uuid */
+      id: string;
+      title: string;
+      /** @description One line of plain text. */
+      body: string;
+      /** @example Search charters */
+      ctaLabel: string;
+      /**
+       * @description A path on this site, never an external link.
+       * @example /search?category=CHARTER
+       */
+      ctaPath: string;
+      /**
+       * @description Path of the offer picture (public, cacheable).
+       * @example /api/v1/content/offer-images/6f0c...
+       */
+      imageUrl: string;
+      /** @example WINTER10 */
+      promoCode: string | null;
+      /**
+       * Format: date-time
+       * @description When the promotion ends, if the offer shows a code.
+       */
+      promoEndsAt: string | null;
+      order: number;
+    };
     ContentItemResponseDto: {
       /** Format: uuid */
       id: string;
@@ -4236,6 +4351,21 @@ export interface components {
       publishedAt: string | null;
       /** Format: date-time */
       updatedAt: string;
+      /**
+       * Format: uuid
+       * @description Offers only: the uploaded picture.
+       */
+      imageFileId: string | null;
+      /** @description Offers only. */
+      ctaLabel: string | null;
+      /** @description Offers only. */
+      ctaPath: string | null;
+      /** @description Offers only: the code of the promotion advertised. */
+      promoCode: string | null;
+      /** Format: date-time */
+      startsAt: string | null;
+      /** Format: date-time */
+      endsAt: string | null;
     };
     CreateContentItemDto: {
       title: string;
@@ -4253,6 +4383,53 @@ export interface components {
       sortOrder?: number;
       /** @description true publishes (or keeps it published); false unpublishes. */
       published?: boolean;
+    };
+    CreateOfferDto: {
+      title: string;
+      body: string;
+      /** @example IN */
+      region?: string;
+      sortOrder?: number;
+      /** @description Publish now. Default false: saved as a draft. */
+      published?: boolean;
+      /**
+       * Format: uuid
+       * @description A published offer needs a picture, a button label and a button path; `body` is one line, up to 200 characters.
+       */
+      imageFileId?: string;
+      /** @example Search charters */
+      ctaLabel?: string;
+      /**
+       * @description A path on this site: starts with `/`, known section.
+       * @example /search?category=CHARTER
+       */
+      ctaPath?: string;
+      /**
+       * @description Code of an existing promotion to show on the offer; 400 if unknown.
+       * @example WINTER10
+       */
+      promoCode?: string;
+      /** Format: date-time */
+      startsAt?: string;
+      /** Format: date-time */
+      endsAt?: string;
+    };
+    UpdateOfferDto: {
+      title?: string;
+      body?: string;
+      region?: string | null;
+      sortOrder?: number;
+      /** @description true publishes (or keeps it published); false unpublishes. */
+      published?: boolean;
+      /** Format: uuid */
+      imageFileId?: string | null;
+      ctaLabel?: string | null;
+      ctaPath?: string | null;
+      promoCode?: string | null;
+      /** Format: date-time */
+      startsAt?: string | null;
+      /** Format: date-time */
+      endsAt?: string | null;
     };
     AdminPolicyResponseDto: {
       /** @example terms */
@@ -4296,6 +4473,49 @@ export interface components {
       isActive: boolean;
       /** @description The `version` the editor loaded (0 while the built-in text applies). Required. When the template has been changed since, 409 `CONTENT_VERSION_CONFLICT` and nothing is written. */
       baseVersion: number;
+    };
+    /** @enum {string} */
+    FilePurpose:
+      | "OPERATOR_DOCUMENT"
+      | "AIRCRAFT_PHOTO"
+      | "AIRCRAFT_FLOOR_PLAN"
+      | "AIRCRAFT_DOCUMENT"
+      | "AIR_AMBULANCE_DOCUMENT"
+      | "MARKETING_IMAGE";
+    PresignUploadDto: {
+      purpose: components["schemas"]["FilePurpose"];
+      /** @example air-operator-certificate.pdf */
+      fileName: string;
+      /** @enum {string} */
+      contentType: "application/pdf" | "image/jpeg" | "image/png";
+      sizeBytes: number;
+    };
+    UploadTargetDto: {
+      url: string;
+      /** @enum {string} */
+      method: "PUT";
+      /**
+       * @description Headers to send with the upload.
+       * @example {
+       *       "Content-Type": "application/pdf"
+       *     }
+       */
+      headers: Record<string, never>;
+      /** Format: date-time */
+      expiresAt: string;
+    };
+    PresignUploadResponseDto: {
+      /**
+       * Format: uuid
+       * @description Pass this when attaching the file to a record.
+       */
+      fileId: string;
+      upload: components["schemas"]["UploadTargetDto"];
+    };
+    DownloadLinkResponseDto: {
+      url: string;
+      /** Format: date-time */
+      expiresAt: string;
     };
     NotificationResponseDto: {
       /** Format: uuid */
@@ -4768,48 +4988,6 @@ export interface components {
       decision: "VERIFIED" | "REJECTED";
       /** @description Required when rejecting. */
       reason?: string;
-    };
-    /** @enum {string} */
-    FilePurpose:
-      | "OPERATOR_DOCUMENT"
-      | "AIRCRAFT_PHOTO"
-      | "AIRCRAFT_FLOOR_PLAN"
-      | "AIRCRAFT_DOCUMENT"
-      | "AIR_AMBULANCE_DOCUMENT";
-    PresignUploadDto: {
-      purpose: components["schemas"]["FilePurpose"];
-      /** @example air-operator-certificate.pdf */
-      fileName: string;
-      /** @enum {string} */
-      contentType: "application/pdf" | "image/jpeg" | "image/png";
-      sizeBytes: number;
-    };
-    UploadTargetDto: {
-      url: string;
-      /** @enum {string} */
-      method: "PUT";
-      /**
-       * @description Headers to send with the upload.
-       * @example {
-       *       "Content-Type": "application/pdf"
-       *     }
-       */
-      headers: Record<string, never>;
-      /** Format: date-time */
-      expiresAt: string;
-    };
-    PresignUploadResponseDto: {
-      /**
-       * Format: uuid
-       * @description Pass this when attaching the file to a record.
-       */
-      fileId: string;
-      upload: components["schemas"]["UploadTargetDto"];
-    };
-    DownloadLinkResponseDto: {
-      url: string;
-      /** Format: date-time */
-      expiresAt: string;
     };
     /** @enum {string} */
     AircraftListingStatus:
@@ -9200,6 +9378,47 @@ export interface operations {
       };
     };
   };
+  ContentController_offers: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PublicOfferResponseDto"][];
+        };
+      };
+    };
+  };
+  ContentController_offerImage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        fileId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description JPEG or PNG bytes. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "image/*": string;
+        };
+      };
+    };
+  };
   AdminBannersController_list: {
     parameters: {
       query?: never;
@@ -9372,6 +9591,92 @@ export interface operations {
       };
     };
   };
+  AdminOffersController_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ContentItemResponseDto"][];
+        };
+      };
+    };
+  };
+  AdminOffersController_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateOfferDto"];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ContentItemResponseDto"];
+        };
+      };
+    };
+  };
+  AdminOffersController_remove: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  AdminOffersController_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateOfferDto"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ContentItemResponseDto"];
+        };
+      };
+    };
+  };
   AdminPoliciesController_policies: {
     parameters: {
       query?: never;
@@ -9456,6 +9761,50 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["NotificationTemplateResponseDto"];
+        };
+      };
+    };
+  };
+  DocumentsController_presign: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PresignUploadDto"];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PresignUploadResponseDto"];
+        };
+      };
+    };
+  };
+  DocumentsController_download: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DownloadLinkResponseDto"];
         };
       };
     };
@@ -10166,50 +10515,6 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["OperatorDocumentResponseDto"];
-        };
-      };
-    };
-  };
-  DocumentsController_presign: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["PresignUploadDto"];
-      };
-    };
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["PresignUploadResponseDto"];
-        };
-      };
-    };
-  };
-  DocumentsController_download: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["DownloadLinkResponseDto"];
         };
       };
     };

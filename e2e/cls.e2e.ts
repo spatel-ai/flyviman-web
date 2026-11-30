@@ -145,6 +145,7 @@ test("pages that load client data keep layout shift under 0.1", async ({
 
   const main = page.getByRole("main");
   const pages: [string, () => Promise<void>][] = [
+    ["/", () => expect(main.getByRole("heading", { level: 1 })).toBeVisible()],
     [
       `/search/${searched.searchId}`,
       () => expect(main.getByRole("heading").first()).toBeVisible(),

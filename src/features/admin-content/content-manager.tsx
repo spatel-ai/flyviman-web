@@ -7,7 +7,7 @@ import { ItemsTab } from "./items-tab";
 import { PoliciesTab } from "./policies-tab";
 import { TemplatesTab } from "./templates-tab";
 
-const TABS = ["banners", "faqs", "policies", "templates"] as const;
+const TABS = ["banners", "offers", "faqs", "policies", "templates"] as const;
 type Tab = (typeof TABS)[number];
 
 export function ContentManager() {
@@ -29,6 +29,7 @@ export function ContentManager() {
     >
       <TabsList aria-label="Content type">
         <TabsTrigger value="banners">Banners</TabsTrigger>
+        <TabsTrigger value="offers">Offers</TabsTrigger>
         <TabsTrigger value="faqs">Questions and answers</TabsTrigger>
         <TabsTrigger value="policies">Policies</TabsTrigger>
         <TabsTrigger value="templates">Notification templates</TabsTrigger>
@@ -39,6 +40,14 @@ export function ContentManager() {
           noun="banner"
           titleLabel="Headline"
           bodyLabel="Message"
+        />
+      </TabsContent>
+      <TabsContent value="offers">
+        <ItemsTab
+          path="offers"
+          noun="offer"
+          titleLabel="Title"
+          bodyLabel="One line"
         />
       </TabsContent>
       <TabsContent value="faqs">
