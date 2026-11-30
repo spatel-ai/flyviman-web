@@ -3783,6 +3783,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/chat/messages": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Ask the homepage assistant a question
+     * @description A message of at most 500 characters and at most 6 earlier turns. Emails and long numbers are masked before the assistant sees them. The answer is plain text and up to four of our own links; it never states an amount or an outside address, and when the assistant is off, slow or answers badly, a fixed fallback is returned (still 200). Limited per caller (10 a minute by default; 429 `RATE_LIMITED`). Nothing is stored.
+     */
+    post: operations["ChatController_messages"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/enquiries": {
     parameters: {
       query?: never;
@@ -8423,6 +8443,33 @@ export interface components {
       timeline: components["schemas"]["AirAmbulanceTimelineEntryDto"][];
       /** @example For an immediate medical emergency, call 112 or your local emergency services now. An air ambulance request is not an emergency response. */
       emergencyNotice: string;
+    };
+    ChatTurnDto: {
+      /** @enum {string} */
+      role: "user" | "assistant";
+      text: string;
+    };
+    ChatMessageDto: {
+      /** @example How do empty legs work? */
+      message: string;
+      /** @description The earlier turns of this conversation, oldest first. */
+      history: components["schemas"]["ChatTurnDto"][];
+    };
+    ChatActionDto: {
+      /** @enum {string} */
+      kind: "SEARCH" | "ENQUIRY" | "WHATSAPP" | "CANCELLATION_TERMS";
+      /** @example Search flights */
+      label: string;
+      /**
+       * @description A path on this site.
+       * @example /search
+       */
+      path: string;
+    };
+    ChatReplyDto: {
+      /** @description Plain text. Never an amount or a link; a reply that had one is replaced by a fixed answer. */
+      text: string;
+      actions: components["schemas"]["ChatActionDto"][];
     };
     /** @enum {string} */
     EnquiryTopic:
@@ -14025,6 +14072,29 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["OperatorAirAmbulanceRequestDto"];
+        };
+      };
+    };
+  };
+  ChatController_messages: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ChatMessageDto"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ChatReplyDto"];
         };
       };
     };
