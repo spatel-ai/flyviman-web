@@ -10,10 +10,9 @@ import {
   type WidgetInitial,
 } from "@/components/booking/search-widget";
 import { Reveal } from "@/components/motion/reveal";
-import { PriceLabel } from "@/components/shared/price-label";
 import { IMAGES } from "@/content/image-credits";
 import { areaOf, SEARCH_LANDING } from "@/content/search";
-import { useLocationByCode, useRouteFare } from "./use-route-fare";
+import { useLocationByCode } from "./use-route-fare";
 
 const SERVICES: Service[] = [
   "charter",
@@ -215,7 +214,6 @@ function RouteCard({
 }) {
   const origin = useLocationByCode(from).data;
   const destination = useLocationByCode(to).data;
-  const fare = useRouteFare(origin?.id, destination?.id).data;
   const photo = IMAGES[image];
   const ready = Boolean(origin && destination);
 
@@ -255,17 +253,7 @@ function RouteCard({
           </span>
         </span>
         <span className="flex flex-col items-end">
-          {fare ? (
-            <PriceLabel
-              variant="compact"
-              lead="from"
-              amountMinor={fare.amountMinor}
-              currency={fare.currency}
-              priceType={fare.priceType}
-            />
-          ) : (
-            <span className="text-body-sm text-on-photo/80">See options</span>
-          )}
+          <span className="text-body-sm text-on-photo/80">See options</span>
         </span>
       </span>
     </button>

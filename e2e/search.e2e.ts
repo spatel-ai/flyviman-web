@@ -73,7 +73,9 @@ test("a visitor searches, opens a result and requests the aircraft as an enquiry
   const departure = inDays(4, 6);
   const day = indiaDate(departure);
   await page.getByRole("button", { name: /^Departure:/ }).click();
-  await expect(page.getByText(/Choose your departure date, then a time/)).toBeVisible();
+  await expect(
+    page.getByText(/Choose your departure date, then a time/),
+  ).toBeVisible();
   const monthName = new Intl.DateTimeFormat("en-IN", {
     month: "long",
     year: "numeric",
@@ -110,7 +112,10 @@ test("a visitor searches, opens a result and requests the aircraft as an enquiry
   await expect(page).toHaveURL(/\/search\/[0-9a-f-]{36}$/);
   const results = page.getByRole("list", { name: "Aircraft found" });
   await expect(results.getByRole("listitem").first()).toBeVisible();
-  await expect(page.getByRole("group", { name: "Nearby dates" })).toBeVisible();
+  // Date chips carry no prices: the price is only for the chosen date.
+  const nearby = page.getByRole("group", { name: "Nearby dates" });
+  await expect(nearby).toBeVisible();
+  await expect(nearby).not.toContainText("₹");
 
   // Sorting and filters are kept in the address.
   await page.getByRole("radio", { name: "Fastest" }).click();
@@ -268,10 +273,8 @@ test("round-trip results and detail show the strategy and the extra lines", asyn
 
   await page.goto(`/search/${search.searchId}`);
   await expect(page.getByText(/ · returns /)).toBeVisible();
-  // The strip's figures are one-way, and say so.
-  await expect(page.getByText(/^One way from /).first()).toBeVisible({
-    timeout: 15_000,
-  });
+  // The date chips carry no figures, one-way or otherwise.
+  await expect(page.getByText(/^One way from /)).toHaveCount(0);
   await expect(
     page
       .getByRole("list", { name: "Aircraft found" })
