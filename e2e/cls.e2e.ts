@@ -118,7 +118,9 @@ async function savePassenger(page: Page, firstName: string) {
 test("pages that load client data keep layout shift under 0.1", async ({
   browser,
 }, info) => {
-  test.slow();
+  // Three listed jets, a customer and 13 measured pages take about 85 s alone,
+  // so the tripled default (90 s) leaves no margin.
+  test.setTimeout(180_000);
   const { operator, aircraftId } = await listedJet(browser, true);
   const { page, passengerId } = await newCustomer(browser);
   const searched = await searchFor(page, aircraftId);
