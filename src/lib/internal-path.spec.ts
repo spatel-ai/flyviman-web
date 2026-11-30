@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isInternal } from "./offer-link";
+import { isInternal } from "./internal-path";
 
 describe("isInternal", () => {
   it.each(["/", "/search", "/search?category=CHARTER"])("keeps %s", (path) =>

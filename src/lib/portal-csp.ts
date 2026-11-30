@@ -43,6 +43,7 @@ export async function portalCsp(): Promise<{ name: string; value: string }> {
       scriptHashes: await hashes,
       apiOrigins: API_ORIGINS,
       checkout: false,
+      previewImages: true,
       development: process.env.NODE_ENV === "development",
     }),
   };

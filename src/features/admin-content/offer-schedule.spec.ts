@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fromLocalParts, looksInternal, toLocalParts } from "./offer-schedule";
+import { fromLocalParts, toLocalParts } from "./offer-schedule";
 
 describe("offer schedule parts", () => {
   it("round-trips a local date and time", () => {
@@ -14,14 +14,5 @@ describe("offer schedule parts", () => {
     });
     expect(fromLocalParts("", "10:00")).toBeNull();
     expect(toLocalParts(null)).toEqual({ date: "", time: "" });
-  });
-});
-
-describe("looksInternal", () => {
-  it("accepts site paths only", () => {
-    expect(looksInternal("/search?service=charter")).toBe(true);
-    for (const bad of ["search", "//evil.com", "https://x.com", "/\\x"]) {
-      expect(looksInternal(bad)).toBe(false);
-    }
   });
 });

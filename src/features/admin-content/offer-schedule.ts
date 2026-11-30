@@ -18,8 +18,3 @@ export function fromLocalParts(date: string, time: string): string | null {
   const instant = new Date(`${date}T${time || "00:00"}`);
   return Number.isNaN(instant.getTime()) ? null : instant.toISOString();
 }
-
-/** A button path the API will accept: a page on this site, not another address. */
-export function looksInternal(path: string): boolean {
-  return path.startsWith("/") && !path.startsWith("//") && !path.includes("\\");
-}

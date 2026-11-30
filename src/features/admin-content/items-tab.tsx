@@ -29,6 +29,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
 import { apiFetch } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/errors";
 import { messageFor } from "@/lib/api/messages";
 import { queryKeys } from "@/lib/api/query-keys";
 import type { Schemas } from "@/lib/api/types";
@@ -209,6 +210,8 @@ export function ItemsTab({ path, noun, titleLabel, bodyLabel }: Props) {
   );
 }
 
+const OFFER_NO_PRICE = "No prices: link to search for an estimate.";
+
 function ItemForm({
   path,
   item,
@@ -230,6 +233,10 @@ function ItemForm({
   const [published, setPublished] = useState(Boolean(item?.publishedAt));
   const [preview, setPreview] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{
+    title?: string;
+    body?: string;
+  }>({});
   const isOffer = path === "offers";
   const offer = useOfferFields(item);
 
@@ -259,7 +266,24 @@ function ItemForm({
       toast({ title: item ? "Saved" : "Added", tone: "success" });
       onDone();
     },
-    onError: (failure) => setError(messageFor(failure)),
+    onError: (failure) => {
+      const details =
+        failure instanceof ApiError && failure.code === "VALIDATION_ERROR"
+          ? failure.details
+          : [];
+      const placed = details.filter(
+        (d) => d.field === "title" || d.field === "body",
+      );
+      setFieldErrors({
+        title: placed.find((d) => d.field === "title")?.issue,
+        body: placed.find((d) => d.field === "body")?.issue,
+      });
+      setError(
+        placed.length > 0 && placed.length === details.length
+          ? null
+          : messageFor(failure),
+      );
+    },
   });
 
   function submit(event: FormEvent) {
@@ -276,6 +300,7 @@ function ItemForm({
       return;
     }
     setError(null);
+    setFieldErrors({});
     save.mutate();
   }
 
@@ -284,12 +309,16 @@ function ItemForm({
       <FormAlert message={error} />
       <Input
         label={titleLabel}
+        hint={isOffer ? OFFER_NO_PRICE : undefined}
+        error={fieldErrors.title}
         value={title}
         maxLength={200}
         onChange={(event) => setTitle(event.target.value)}
       />
       <Textarea
         label={bodyLabel}
+        hint={isOffer ? OFFER_NO_PRICE : undefined}
+        error={fieldErrors.body}
         value={body}
         maxLength={isOffer ? 200 : 5000}
         onChange={(event) => setBody(event.target.value)}

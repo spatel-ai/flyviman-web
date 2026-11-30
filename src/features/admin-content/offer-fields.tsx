@@ -6,7 +6,8 @@ import { messageFor } from "@/lib/api/messages";
 import type { Schemas } from "@/lib/api/types";
 import { useMe } from "@/lib/api/use-me";
 import { uploadFile } from "@/lib/uploads";
-import { fromLocalParts, looksInternal, toLocalParts } from "./offer-schedule";
+import { isInternal } from "@/lib/internal-path";
+import { fromLocalParts, toLocalParts } from "./offer-schedule";
 
 type Item = Schemas["ContentItemResponseDto"];
 
@@ -57,7 +58,7 @@ export function useOfferFields(item?: Item) {
 
   /** What is wrong with the offer fields, or `null`. */
   function problem(published: boolean): string | null {
-    if (ctaPath.trim() && !looksInternal(ctaPath.trim())) {
+    if (ctaPath.trim() && !isInternal(ctaPath.trim())) {
       return "The button path must be a page on this site, such as /search.";
     }
     const startsAt = fromLocalParts(startDate, startTime);

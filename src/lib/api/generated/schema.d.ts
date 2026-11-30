@@ -550,7 +550,7 @@ export interface paths {
     put?: never;
     /**
      * Create an offer
-     * @description A draft unless `published` is true. Upload the picture first (`POST /documents/presign` with purpose `MARKETING_IMAGE`, JPEG or PNG) and send its `fileId` as `imageFileId`. `ctaPath` must be a page on this site; `promoCode` is for a super administrator only (403 `FORBIDDEN` for operations) and must name a promotion running now (400 otherwise). Publishing needs a picture, button label and path. Audited.
+     * @description A draft unless `published` is true. Upload the picture first (`POST /uploads/presign` with purpose `MARKETING_IMAGE`, JPEG or PNG) and send its `fileId` as `imageFileId`. `ctaPath` must be a page on this site; `promoCode` is for a super administrator only (403 `FORBIDDEN` for operations) and must name a promotion running now (400 otherwise). Publishing needs a picture, button label and path. Audited.
      */
     post: operations["AdminOffersController_create"];
     delete?: never;
@@ -4406,6 +4406,11 @@ export interface components {
        * @description When the promotion ends, if the offer shows a code.
        */
       promoEndsAt: string | null;
+      /**
+       * Format: date-time
+       * @description When the offer itself ends, if it has an end date.
+       */
+      endsAt: string | null;
       order: number;
     };
     ContentItemResponseDto: {

@@ -4,7 +4,8 @@ import { buttonClasses } from "@/components/ui/button-classes";
 import { env } from "@/lib/env";
 import { formatDay } from "@/lib/format/date";
 import { getPublicContent } from "@/lib/public-content";
-import { isInternal } from "./offer-link";
+import { isInternal } from "@/lib/internal-path";
+import { offerEnd } from "./offer-end";
 
 /** The API serves offer pictures; the browser reaches it at its public origin. */
 function imageSrc(path: string): string {
@@ -34,58 +35,64 @@ export async function OfferStrip() {
         Offers
       </h2>
       <ul className="mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 md:grid md:grid-cols-2 md:overflow-visible lg:grid-cols-3">
-        {offers.map((offer, index) => (
-          <li
-            key={offer.id}
-            className="w-[82%] shrink-0 snap-start md:w-auto md:shrink"
-          >
-            <Reveal
-              index={index}
-              className="flex h-full flex-col overflow-hidden rounded-xl border border-border bg-surface"
+        {offers.map((offer, index) => {
+          const ends = offerEnd(offer);
+          return (
+            <li
+              key={offer.id}
+              className="w-[82%] shrink-0 snap-start md:w-auto md:shrink"
             >
-              <div className="aspect-video w-full bg-border/40">
-                {/* A plain img: the picture comes from the API, not the build. */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={imageSrc(offer.imageUrl)}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  className="size-full object-cover"
-                />
-              </div>
-              <div className="flex flex-1 flex-col p-5">
-                <h3 className="text-title font-semibold">{offer.title}</h3>
-                <p className="mt-1 text-body-sm text-muted">{offer.body}</p>
-                {offer.promoCode ? (
-                  <p className="mt-3 text-body-sm">
-                    Code{" "}
-                    <span className="rounded-md bg-border/50 px-2 py-0.5 font-mono font-semibold">
-                      {offer.promoCode}
-                    </span>
-                    {offer.promoEndsAt ? (
-                      <span className="text-muted">
-                        {" "}
-                        · ends {formatDay(offer.promoEndsAt)}
-                      </span>
-                    ) : null}
-                  </p>
-                ) : null}
-                <div className="mt-auto pt-4">
-                  <Link
-                    href={offer.ctaPath}
-                    className={buttonClasses({
-                      variant: "secondary",
-                      size: "md",
-                    })}
-                  >
-                    {offer.ctaLabel}
-                  </Link>
+              <Reveal
+                index={index}
+                className="flex h-full flex-col overflow-hidden rounded-xl border border-border bg-surface"
+              >
+                <div className="aspect-video w-full bg-border/40">
+                  {/* A plain img: the picture comes from the API, not the build. */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={imageSrc(offer.imageUrl)}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    className="size-full object-cover"
+                  />
                 </div>
-              </div>
-            </Reveal>
-          </li>
-        ))}
+                <div className="flex flex-1 flex-col p-5">
+                  <h3 className="text-title font-semibold">{offer.title}</h3>
+                  <p className="mt-1 text-body-sm text-muted">{offer.body}</p>
+                  {offer.promoCode || ends ? (
+                    <p className="mt-3 text-body-sm">
+                      {offer.promoCode ? (
+                        <>
+                          Code{" "}
+                          <span className="rounded-md bg-border/50 px-2 py-0.5 font-mono font-semibold">
+                            {offer.promoCode}
+                          </span>
+                        </>
+                      ) : null}
+                      {ends ? (
+                        <span className="text-muted">
+                          {offer.promoCode ? " · e" : "E"}nds {formatDay(ends)}
+                        </span>
+                      ) : null}
+                    </p>
+                  ) : null}
+                  <div className="mt-auto pt-4">
+                    <Link
+                      href={offer.ctaPath}
+                      className={buttonClasses({
+                        variant: "secondary",
+                        size: "md",
+                      })}
+                    >
+                      {offer.ctaLabel}
+                    </Link>
+                  </div>
+                </div>
+              </Reveal>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

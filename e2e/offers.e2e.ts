@@ -32,6 +32,10 @@ async function removeOffers(context: BrowserContext, titles: string[]) {
   }
 }
 
+/** Digits read as an amount, which an offer title cannot state. */
+const letters = (text: string) =>
+  text.replace(/\d/g, (d) => "abcdefghij"[Number(d)]);
+
 async function addOffer(
   page: Page,
   title: string,
@@ -61,8 +65,8 @@ test("a published offer shows on the home page with its picture; a scheduled one
   context,
 }) => {
   test.slow();
-  const live = `Winter sale ${randomUUID().slice(0, 8)}`;
-  const later = `Spring sale ${randomUUID().slice(0, 8)}`;
+  const live = `Winter sale ${letters(randomUUID().slice(0, 8))}`;
+  const later = `Spring sale ${letters(randomUUID().slice(0, 8))}`;
   await signIn(page, "ops", "/admin/content?tab=offers");
   await expect(page.getByRole("button", { name: "Add offer" })).toBeVisible();
   try {
@@ -92,7 +96,7 @@ test("an offer does not scroll the page sideways on a phone", async ({
   page,
   context,
 }) => {
-  const title = `Phone sale ${randomUUID().slice(0, 8)}`;
+  const title = `Phone sale ${letters(randomUUID().slice(0, 8))}`;
   await signIn(page, "ops", "/admin/content?tab=offers");
   await expect(page.getByRole("button", { name: "Add offer" })).toBeVisible();
   try {

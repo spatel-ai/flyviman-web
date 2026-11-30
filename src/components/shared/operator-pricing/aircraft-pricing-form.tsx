@@ -321,7 +321,7 @@ function Editor({
         <>
           <Input
             label="Minimum billable hours for this aircraft"
-            hint="Overrides your organisation's default. Leave empty to use it."
+            hint={`Overrides ${reasonRequired ? "the operator's" : "your organisation's"} default. Leave empty to use it.`}
             inputMode="decimal"
             error={errors.minBillableHours?.message}
             {...register("minBillableHours")}

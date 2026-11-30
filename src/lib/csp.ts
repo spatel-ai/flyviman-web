@@ -46,6 +46,8 @@ export interface CspOptions {
   apiOrigins: readonly string[];
   /** Adds the Razorpay Checkout allowances (CHECKOUT_PAGE). */
   checkout: boolean;
+  /** Lets a page preview a picture picked from the device (`blob:` images): the portals' upload forms. */
+  previewImages?: boolean;
   /** React's development build needs `eval` for its debugging aids. */
   development: boolean;
 }
@@ -67,6 +69,7 @@ export function contentSecurityPolicy(options: CspOptions): string {
     scriptHashes = [],
     apiOrigins,
     checkout,
+    previewImages,
     development,
   } = options;
   const directives: [string, ...string[]][] = [
@@ -86,6 +89,7 @@ export function contentSecurityPolicy(options: CspOptions): string {
       "img-src",
       "'self'",
       "data:",
+      ...(previewImages ? ["blob:"] : []),
       ...apiOrigins,
       ...(checkout ? [RAZORPAY_IMAGES] : []),
     ],

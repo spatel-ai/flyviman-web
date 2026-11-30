@@ -75,6 +75,16 @@ describe("contentSecurityPolicy", () => {
     ]);
   });
 
+  it("allows blob: pictures only when asked", () => {
+    expect(parse(contentSecurityPolicy(BASE)).get("img-src")).not.toContain(
+      "blob:",
+    );
+    const policy = parse(
+      contentSecurityPolicy({ ...BASE, previewImages: true }),
+    );
+    expect(policy.get("img-src")).toEqual(["'self'", "data:", "blob:"]);
+  });
+
   it("adds Razorpay Checkout only when asked", () => {
     const policy = parse(contentSecurityPolicy({ ...BASE, checkout: true }));
     expect(policy.get("script-src")).toContain("https://checkout.razorpay.com");
