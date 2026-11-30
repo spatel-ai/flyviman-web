@@ -99,7 +99,7 @@ const rowSchema = z.object({
     ),
 });
 
-export const shortNoticeSchema = z
+const shortNoticeSchema = z
   .object({
     enabled: z.boolean(),
     rows: z.array(rowSchema).max(MAX_STEPS, `At most ${MAX_STEPS} steps.`),
@@ -211,7 +211,7 @@ export function checkDraft(draft: ShortNoticeDraft): DraftCheck {
 }
 
 /** A factor that falls as departure nears is allowed but probably a mistake. */
-export function dropWarning(curve: ShortNoticeCurve): string | null {
+function dropWarning(curve: ShortNoticeCurve): string | null {
   const steps = [...curve.steps].sort((a, b) => b.minDays - a.minDays);
   for (let i = 1; i < steps.length; i += 1) {
     if (steps[i].factor < steps[i - 1].factor) {

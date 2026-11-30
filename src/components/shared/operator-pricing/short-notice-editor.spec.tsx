@@ -16,7 +16,7 @@ const VIEW: ShortNoticeView = {
   platformDefault: DEFAULT_CURVE,
 };
 
-function show(view: ShortNoticeView, reasonRequired = false) {
+function show(view: ShortNoticeView) {
   fetchMock.mockResolvedValue({
     data: view,
     meta: { requestId: "r" },
@@ -27,7 +27,6 @@ function show(view: ShortNoticeView, reasonRequired = false) {
         <ShortNoticeCard
           endpoint="operator/pricing/short-notice"
           queryKey={["k"]}
-          reasonRequired={reasonRequired}
         />
       </ToastProvider>
     </QueryClientProvider>,
@@ -62,9 +61,16 @@ describe("ShortNoticeCard", () => {
   it("saves a preset as a curve of its own", async () => {
     show(VIEW);
     fireEvent.click(await screen.findByRole("button", { name: "1 week" }));
+    fireEvent.change(
+      screen.getByRole("textbox", { name: "Reason for the change" }),
+      {
+        target: { value: "Agreed with the operator" },
+      },
+    );
     fireEvent.click(screen.getByRole("button", { name: /Save short-notice/ }));
     await waitFor(() =>
       expect(body()).toEqual({
+        reason: "Agreed with the operator",
         enabled: true,
         steps: [
           { minDays: 7, factor: 1 },
@@ -82,8 +88,19 @@ describe("ShortNoticeCard", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: "Use the default" }),
     );
+    fireEvent.change(
+      screen.getByRole("textbox", { name: "Reason for the change" }),
+      {
+        target: { value: "Agreed with the operator" },
+      },
+    );
     fireEvent.click(screen.getByRole("button", { name: /Save short-notice/ }));
-    await waitFor(() => expect(body()).toEqual({ inherit: true }));
+    await waitFor(() =>
+      expect(body()).toEqual({
+        inherit: true,
+        reason: "Agreed with the operator",
+      }),
+    );
   });
 
   it("warns, without blocking, when a factor drops closer to departure", async () => {
@@ -108,7 +125,7 @@ describe("ShortNoticeCard", () => {
   });
 
   it("asks for a reason when Flyviman changes it", async () => {
-    show(VIEW, true);
+    show(VIEW);
     fireEvent.click(await screen.findByRole("button", { name: "1 week" }));
     fireEvent.click(screen.getByRole("button", { name: /Save short-notice/ }));
     expect(await screen.findByText(/Say why/)).toBeVisible();

@@ -189,13 +189,12 @@ export function OperatorPricingPanel({
       <ShortNoticeCard
         endpoint={`admin/operators/${encodeURIComponent(operatorId)}/pricing/short-notice`}
         queryKey={queryKeys.adminOperatorShortNotice(operatorId)}
-        reasonRequired
         readOnly={!editable}
         title="Short-notice pricing (fleet)"
         description={
           editable
-            ? "The operator's fleet curve. You can change it on its behalf with a reason, which the operator is told."
-            : "The operator's fleet curve. It can be changed here only while the operator is approved."
+            ? "Flyviman's curve for this operator's fleet. Operators do not see it; the reason is kept in the audit record."
+            : "Flyviman's curve for this operator's fleet. It can be changed here only while the operator is approved."
         }
         onStale={() =>
           void queryClient.invalidateQueries({
@@ -375,6 +374,12 @@ function AircraftShortNotice({
 }) {
   const [open, setOpen] = useState(false);
   const queryClient = useQueryClient();
+  // TODO-merge: `category` is read from the API's aircraft row once the contract
+  // carries it. Short-notice pricing never applies to air ambulance (the API refuses it).
+  const category = (aircraft as { category?: string }).category;
+  if (category?.startsWith("AIR_AMBULANCE")) {
+    return <span className="text-body-sm text-muted">Not applicable</span>;
+  }
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
@@ -387,7 +392,7 @@ function AircraftShortNotice({
       </DialogTrigger>
       <DialogContent
         title={`Short-notice pricing of ${aircraft.registration}`}
-        description="A new version takes effect at once for new estimates. The operator's administrators are told the date and your reason, not the amounts."
+        description="A new version takes effect at once for new estimates. Operators do not see it; the reason is kept in the audit record."
         className="max-h-[90vh] overflow-y-auto sm:max-w-2xl"
       >
         {open ? (
@@ -397,10 +402,9 @@ function AircraftShortNotice({
               operatorId,
               aircraft.aircraftId,
             )}
-            reasonRequired
             readOnly={!editable}
             level="aircraft"
-            description="The aircraft's own curve. Without one, it follows the operator's fleet curve."
+            description="Flyviman's curve for this aircraft. Without one, it follows the operator's fleet curve. Operators do not see it."
             title={`${aircraft.registration}`}
             onSaved={() => setOpen(false)}
             onStale={() =>

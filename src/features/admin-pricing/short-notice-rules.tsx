@@ -64,7 +64,7 @@ export function ShortNoticeRules() {
     queryKey: queryKeys.adminPricingRules({ view: "short-notice" }),
     queryFn: () =>
       apiFetch<PricingRule[]>("admin/pricing-rules", {
-        query: { active: "true", pageSize: 100 },
+        query: { active: "true", type: "SHORT_NOTICE", pageSize: 50 },
       }),
   });
   if (rules.isPending) return <Skeleton className="mt-6 h-64" />;

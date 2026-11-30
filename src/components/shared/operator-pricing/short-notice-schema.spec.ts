@@ -4,7 +4,6 @@ import {
   checkDraft,
   DEFAULT_CURVE,
   draftFromCurve,
-  dropWarning,
   exampleLine,
   factorFor,
   presetCurve,
@@ -140,7 +139,7 @@ describe("checkDraft", () => {
     );
     expect(check.curve).not.toBeNull();
     expect(check.warning).toMatch(/drops from 1.50 to 1.20/);
-    expect(dropWarning(DEFAULT_CURVE)).toBeNull();
+    expect(checkDraft(draftFromCurve(DEFAULT_CURVE)).warning).toBeNull();
   });
 });
 

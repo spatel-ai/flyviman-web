@@ -77,8 +77,8 @@ export function ShortNoticeChart({ curve }: { curve: ShortNoticeCurve }) {
 /**
  * The curve editor, without a save button: the window field, the steps
  * table, presets, a live chart and a worked example. Shared by the
- * operator and admin portals and by the new-aircraft form. `value` is kept
- * by the caller so each can save it its own way.
+ * admin pricing page and the admin operator page. `value` is kept by the
+ * caller, which saves it.
  */
 export function ShortNoticeFields({
   value,

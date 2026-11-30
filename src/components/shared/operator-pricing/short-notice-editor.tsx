@@ -46,13 +46,11 @@ export function sourceLabel(view: ShortNoticeView): string {
 
 /**
  * The short-notice curve at one level (the fleet, or one aircraft),
- * loaded from `endpoint` and saved to it. Operators save without a reason;
- * Flyviman's changes on their behalf need one (`reasonRequired`).
+ * loaded from `endpoint` and saved to it, always with a reason (admin only).
  */
 export function ShortNoticeCard({
   endpoint,
   queryKey,
-  reasonRequired,
   readOnly = false,
   title = "Short-notice pricing",
   description,
@@ -62,7 +60,6 @@ export function ShortNoticeCard({
 }: {
   endpoint: string;
   queryKey: QueryKey;
-  reasonRequired: boolean;
   /** Shown but not changeable (suspended, not allowed, or not approved). */
   readOnly?: boolean;
   title?: string;
@@ -106,7 +103,6 @@ export function ShortNoticeCard({
         view={view.data.data}
         endpoint={endpoint}
         queryKey={queryKey}
-        reasonRequired={reasonRequired}
         readOnly={readOnly}
         description={description}
         level={level}
@@ -121,7 +117,6 @@ function ShortNoticeBody({
   view,
   endpoint,
   queryKey,
-  reasonRequired,
   readOnly,
   description,
   level,
@@ -131,7 +126,6 @@ function ShortNoticeBody({
   view: ShortNoticeView;
   endpoint: string;
   queryKey: QueryKey;
-  reasonRequired: boolean;
   readOnly: boolean;
   description?: string;
   level: "fleet" | "aircraft";
@@ -154,7 +148,7 @@ function ShortNoticeBody({
     mutationFn: (body: object) =>
       apiFetch<ShortNoticeView>(endpoint, {
         method: "PUT",
-        body: { ...body, ...(reasonRequired ? { reason: reason.trim() } : {}) },
+        body: { ...body, reason: reason.trim() },
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey });
@@ -163,12 +157,12 @@ function ShortNoticeBody({
       onSaved?.();
     },
     onError: (error) => {
-      const refused = reasonRequired ? reasonRefusal(error) : null;
+      const refused = reasonRefusal(error);
       if (refused) {
         setReasonError(refused);
         return;
       }
-      const stale = reasonRequired ? staleAdminChange(error) : null;
+      const stale = staleAdminChange(error);
       if (stale) {
         void queryClient.invalidateQueries({ queryKey });
         onStale?.();
@@ -181,11 +175,9 @@ function ShortNoticeBody({
     setFormError(null);
     const check = checkDraft(draft);
     if (!draft.inherit && !check.curve) return;
-    if (reasonRequired) {
-      const problem = reasonProblem(reason);
-      setReasonError(problem);
-      if (problem) return;
-    }
+    const problem = reasonProblem(reason);
+    setReasonError(problem);
+    if (problem) return;
     const body = toBody(draft, check.curve);
     if (body) save.mutate(body);
   }
@@ -219,7 +211,7 @@ function ShortNoticeBody({
         }
         inheritedHidden={view.own !== null}
       />
-      {reasonRequired && !locked ? (
+      {!locked ? (
         <ReasonField
           value={reason}
           onChange={(value) => {
