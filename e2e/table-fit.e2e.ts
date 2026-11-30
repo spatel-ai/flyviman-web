@@ -113,7 +113,9 @@ test("portal list tables fit at common desktop widths", async ({
     withPassenger: true,
     changeRequest: "Please move the departure two hours later, and add a stop",
     // Nine digits before the decimals: real amounts are longer than test ones.
-    hourlyRateMinor: 4_000_000_000,
+    // Kept under the API's quote cap (₹100 crore in paise) even with the
+    // short-notice uplift (up to 2.0×), fees and tax on top.
+    hourlyRateMinor: 1_500_000_000,
   });
 
   // Long values on the pages that only show the problem with data.
