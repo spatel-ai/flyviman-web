@@ -73,7 +73,7 @@ test("a visitor searches, opens a result and requests the aircraft as an enquiry
   const departure = inDays(4, 6);
   const day = indiaDate(departure);
   await page.getByRole("button", { name: /^Departure:/ }).click();
-  await expect(page.getByText(/Lowest estimates per day/)).toBeVisible();
+  await expect(page.getByText(/Choose your departure date, then a time/)).toBeVisible();
   const monthName = new Intl.DateTimeFormat("en-IN", {
     month: "long",
     year: "numeric",

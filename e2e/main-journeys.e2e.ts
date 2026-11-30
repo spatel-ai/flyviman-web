@@ -68,7 +68,7 @@ async function searchAndOpen(page: Page, operatorName: string) {
 
   const day = inDays(4).toISOString().slice(0, 10);
   await page.getByRole("button", { name: /^Departure:/ }).click();
-  await expect(page.getByText(/Lowest estimates per day/)).toBeVisible();
+  await expect(page.getByText(/Choose your departure date, then a time/)).toBeVisible();
   const at = new Date(`${day}T00:00:00Z`);
   const monthName = new Intl.DateTimeFormat("en-IN", {
     month: "long",
