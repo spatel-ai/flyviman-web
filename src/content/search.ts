@@ -87,8 +87,6 @@ export const SEARCH_LANDING = {
   },
   calendarLegend:
     "Lowest estimates per day, for departures at 10:00. The operator confirms the final price.",
-  calendarShortNoticeLegend:
-    "Prices rise for short-notice departures. Book earlier for the best estimate.",
   calendarLegendRoundTrip:
     "One-way estimates per day, for departures at 10:00. Round-trip prices are shown in the results. The operator confirms the final price.",
   popularRoutes: {
