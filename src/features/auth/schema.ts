@@ -70,12 +70,26 @@ export type CodeValues = z.infer<typeof codeSchema>;
 export const forgotSchema = z.object({ email });
 export type ForgotValues = z.infer<typeof forgotSchema>;
 
-export const resetSchema = z
-  .object({ password: newPassword, confirm: z.string() })
-  .refine((values) => values.password === values.confirm, {
-    path: ["confirm"],
-    message: "The two passwords do not match.",
-  });
+function passwordChoice(terms: boolean) {
+  return z
+    .object({
+      password: newPassword,
+      confirm: z.string(),
+      acceptTerms: terms ? acceptTerms : z.boolean().optional(),
+    })
+    .refine((values) => values.password === values.confirm, {
+      path: ["confirm"],
+      message: "The two passwords do not match.",
+    });
+}
+
+/** Choosing a password from a reset or invitation link. */
+export const resetSchema = passwordChoice(false);
+/**
+ * The same, from the invitation of an operator administrator added by
+ * Flyviman (`terms=1`), who also accepts the terms here.
+ */
+export const resetWithTermsSchema = passwordChoice(true);
 export type ResetValues = z.infer<typeof resetSchema>;
 
 export const operatorRegisterSchema = z.object({

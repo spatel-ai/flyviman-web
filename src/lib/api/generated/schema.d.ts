@@ -135,7 +135,7 @@ export interface paths {
     put?: never;
     /**
      * Choose a new password with an emailed link
-     * @description Also used to accept a staff invitation. The link works once, and every existing session is ended.
+     * @description Also used to accept a staff invitation. The link works once, and every existing session is ended. An operator administrator added by Flyviman accepts the terms and the privacy policy here: without `acceptTerms: true` the answer is 400 `VALIDATION_ERROR` (field `acceptTerms`) and the link keeps working; with it, both consents are recorded for the invitee with the password.
      */
     post: operations["AuthController_resetPassword"];
     delete?: never;
@@ -944,7 +944,31 @@ export interface paths {
      */
     get: operations["AdminOperatorsController_list"];
     put?: never;
-    post?: never;
+    /**
+     * Add an operator and invite its administrator
+     * @description Creates the operator in `DRAFT`, its administrator (`OPERATOR_ADMIN`, `PENDING_VERIFICATION`, no password) and the membership in one transaction, audited as `operator.create_by_admin` with the caller as actor, then emails the administrator a single-use link valid 72 hours (`/reset-password?token=…&terms=1`). Accepting it sets the password and records the terms and privacy consents for the administrator (`POST /auth/password/reset` with `acceptTerms: true`). The administrator then completes the profile and documents, and the operator is reviewed as after a self-registration. 409 `USER_ALREADY_EXISTS` when the email has an account (with `details` `operatorId` when that account belongs to an operator); 409 `OPERATOR_ALREADY_EXISTS` when another operator has the GSTIN or registration number, compared ignoring case, spaces and punctuation (`details`: the field, and `operatorId`). A repeat with the same `Idempotency-Key` and body returns the first answer.
+     */
+    post: operations["AdminOperatorsController_create"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/operators/{id}/resend-invite": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Send the administrator's invitation again
+     * @description A new link, valid 72 hours; the one sent before stops working. Only while `invitePending` (409 `OPERATOR_INVITE_NOT_PENDING` once the administrator has accepted, or their account is suspended). Audited as `operator.reinvite`. A repeat with the same `Idempotency-Key` returns the first answer and sends nothing.
+     */
+    post: operations["AdminOperatorsController_resendInvite"];
     delete?: never;
     options?: never;
     head?: never;
@@ -4105,6 +4129,8 @@ export interface components {
       token: string;
       /** Format: password */
       password: string;
+      /** @description The terms and the privacy policy are accepted. Required (true) to accept the invitation of an operator administrator added by Flyviman, whose link carries `terms=1`; ignored otherwise. */
+      acceptTerms?: boolean;
     };
     LoginDto: {
       /** @example asha@example.com */
@@ -4730,6 +4756,34 @@ export interface components {
       /** Format: date-time */
       createdAt: string;
     };
+    CreateOperatorDto: {
+      /** @example Coastal Rotors Private Limited */
+      legalName: string;
+      /** @example Coastal Rotors */
+      tradingName?: string;
+      /**
+       * @description The company registration number (CIN).
+       * @example U62100MH2015PTC123456
+       */
+      registrationNumber?: string;
+      /**
+       * @description GSTIN.
+       * @example 32ABCDE1234F1Z5
+       */
+      taxNumber?: string;
+      /**
+       * @description The company phone.
+       * @example +914842001234
+       */
+      contactPhone?: string;
+      /**
+       * @description The administrator's name.
+       * @example Meera Nair
+       */
+      contactName: string;
+      /** @description The administrator's email: the invitation goes there, and it becomes their sign-in. */
+      email: string;
+    };
     AdminOperatorDetailDto: {
       /** Format: uuid */
       id: string;
@@ -4757,6 +4811,8 @@ export interface components {
       reviewedById: string | null;
       /** Format: date-time */
       createdAt: string;
+      /** @description An administrator was invited by Flyviman (`POST /admin/operators`) and has not accepted yet. The invitation can be sent again with `POST /admin/operators/:id/resend-invite`. */
+      invitePending: boolean;
       documents: components["schemas"]["OperatorDocumentResponseDto"][];
     };
     ReasonDto: {
@@ -10028,6 +10084,56 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["AdminOperatorSummaryDto"][];
+        };
+      };
+    };
+  };
+  AdminOperatorsController_create: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description A UUID, new for each operator added and reused on retry. */
+        "Idempotency-Key": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateOperatorDto"];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminOperatorDetailDto"];
+        };
+      };
+    };
+  };
+  AdminOperatorsController_resendInvite: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description A UUID, new for each resend and reused on retry. */
+        "Idempotency-Key": string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminOperatorDetailDto"];
         };
       };
     };

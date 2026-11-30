@@ -137,6 +137,10 @@ const MESSAGES: Record<string, string> = {
     "This bank transfer reference is already recorded on another operator’s settlement. Check the reference and enter the one for this payout.",
   SETTLEMENT_INVALID_TRANSITION:
     "This settlement has changed and can no longer move that way. The list has been refreshed.",
+  OPERATOR_ALREADY_EXISTS:
+    "An operator with this GSTIN or registration number is already registered.",
+  OPERATOR_INVITE_NOT_PENDING:
+    "No invitation is waiting: the administrator has already accepted it, or the account is suspended. The page now shows the latest status.",
   BOOKING_PAYMENT_IN_PROGRESS:
     "A payment for this booking is waiting for the payment gateway's answer. Wait for it, then try again.",
   INTERNAL_ERROR: "Something went wrong on our side. Please try again.",
