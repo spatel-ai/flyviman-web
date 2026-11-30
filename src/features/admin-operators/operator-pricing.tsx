@@ -191,7 +191,6 @@ export function OperatorPricingPanel({
         queryKey={queryKeys.adminOperatorShortNotice(operatorId)}
         reasonRequired
         readOnly={!editable}
-        who="operator"
         title="Short-notice pricing (fleet)"
         description={
           editable
@@ -401,7 +400,6 @@ function AircraftShortNotice({
             reasonRequired
             readOnly={!editable}
             level="aircraft"
-            who="operator"
             description="The aircraft's own curve. Without one, it follows the operator's fleet curve."
             title={`${aircraft.registration}`}
             onSaved={() => setOpen(false)}

@@ -323,12 +323,10 @@ export function AircraftEditor({ id }: { id: string }) {
           </form>
         )}
       </section>
-      {isOperatorAdmin(access) || managesAircraft ? (
+      {isOperatorAdmin(access) ? (
         <AircraftPricing
           aircraftId={id}
           model={aircraft.data.data.pricingModel}
-          showRate={isOperatorAdmin(access)}
-          readOnly={approved !== true}
         />
       ) : null}
       {canAdd ? (

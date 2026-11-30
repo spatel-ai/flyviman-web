@@ -33,25 +33,14 @@ import {
 } from "./short-notice-schema";
 
 /** Where the curve in force comes from, in words. */
-export function sourceLabel(
-  view: ShortNoticeView,
-  who: "own" | "operator" = "own",
-): string {
+export function sourceLabel(view: ShortNoticeView): string {
   if (!view.masterEnabled) return "Turned off by Flyviman";
-  const labels: Record<ShortNoticeSource, string> =
-    who === "own"
-      ? {
-          AIRCRAFT: "Using this aircraft's own curve",
-          OPERATOR: "Using your fleet curve",
-          CATEGORY: "Using Flyviman's default",
-          PLATFORM: "Using Flyviman's default",
-        }
-      : {
-          AIRCRAFT: "Using this aircraft's own curve",
-          OPERATOR: "Using the operator's fleet curve",
-          CATEGORY: "Using Flyviman's default",
-          PLATFORM: "Using Flyviman's default",
-        };
+  const labels: Record<ShortNoticeSource, string> = {
+    AIRCRAFT: "Using this aircraft's own curve",
+    OPERATOR: "Using the operator's fleet curve",
+    CATEGORY: "Using Flyviman's default",
+    PLATFORM: "Using Flyviman's default",
+  };
   return labels[view.effective.source];
 }
 
@@ -68,7 +57,6 @@ export function ShortNoticeCard({
   title = "Short-notice pricing",
   description,
   level = "fleet",
-  who = "own",
   onSaved,
   onStale,
 }: {
@@ -80,7 +68,6 @@ export function ShortNoticeCard({
   title?: string;
   description?: string;
   level?: "fleet" | "aircraft";
-  who?: "own" | "operator";
   onSaved?: () => void;
   onStale?: () => void;
 }) {
@@ -123,7 +110,6 @@ export function ShortNoticeCard({
         readOnly={readOnly}
         description={description}
         level={level}
-        who={who}
         onSaved={onSaved}
         onStale={onStale}
       />
@@ -139,7 +125,6 @@ function ShortNoticeBody({
   readOnly,
   description,
   level,
-  who,
   onSaved,
   onStale,
 }: {
@@ -150,7 +135,6 @@ function ShortNoticeBody({
   readOnly: boolean;
   description?: string;
   level: "fleet" | "aircraft";
-  who: "own" | "operator";
   onSaved?: () => void;
   onStale?: () => void;
 }) {
@@ -209,22 +193,16 @@ function ShortNoticeBody({
   return (
     <div className="flex flex-col gap-4">
       <p className="text-body-sm font-medium" data-testid="short-notice-source">
-        {sourceLabel(view, who)}
+        {sourceLabel(view)}
       </p>
       <p className="max-w-reading text-body-sm text-muted">
         {description ??
-          (level === "fleet"
-            ? "Estimates for a short-notice departure rise by a multiplier on your price. Aircraft without a curve of their own follow this one. Quotes you send are never changed."
-            : "Estimates for a short-notice departure rise by a multiplier on your price. Without a curve of its own, this aircraft follows your fleet curve.")}
+          "Estimates for a short-notice departure rise by a multiplier on the operator's price. Quotes the operator sends are never changed."}
       </p>
       {!view.masterEnabled ? (
         <p role="status" className="text-body-sm text-muted">
-          Flyviman has turned short-notice pricing off for this
-          {level === "fleet"
-            ? " category or for all aircraft"
-            : " aircraft's category"}
-          , so your curve does not apply and cannot be changed. Prices stay as
-          you set them.
+          Short-notice pricing is turned off for all aircraft or for this
+          category, so this curve does not apply and cannot be changed.
         </p>
       ) : null}
       <FormAlert message={formError} />
