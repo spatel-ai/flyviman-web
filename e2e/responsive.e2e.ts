@@ -121,6 +121,8 @@ for (const [width, height] of [
 
     await page.getByRole("button", { name: /^Departure:/ }).click();
     await expect(page.getByRole("grid").first()).toBeVisible();
+    // Next month always has a 4th open day; this month may not (its last day).
+    await page.getByRole("button", { name: "Next month" }).click();
     await page
       .getByRole("grid")
       .first()
