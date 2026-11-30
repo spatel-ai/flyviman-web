@@ -45,3 +45,20 @@ export function calendarDayState(input: CalendarDayInput): CalendarDayState {
   }
   return "available";
 }
+
+/**
+ * The short-notice mark of a calendar day: "+40%" for a factor of 1.4, and
+ * how strong its tint is (1 to 3, rising with the factor). Null when the day
+ * has no short-notice surcharge (factor missing or 1.0).
+ */
+export function shortNoticeMark(
+  factor: number | null | undefined,
+): { text: string; step: 1 | 2 | 3 } | null {
+  if (factor == null || !(factor > 1)) return null;
+  const percent = Math.round((factor - 1) * 100);
+  if (percent < 1) return null;
+  return {
+    text: `+${percent}%`,
+    step: factor >= 1.6 ? 3 : factor >= 1.3 ? 2 : 1,
+  };
+}

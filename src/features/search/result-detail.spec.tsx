@@ -20,6 +20,11 @@ const detail = {
   breakdown: [
     { code: "FLYING", label: "Flying time, 1.5 hours", amountMinor: 1_000_000 },
     {
+      code: "SHORT_NOTICE",
+      label: "Short-notice adjustment (departs in 3 days)",
+      amountMinor: 400_000,
+    },
+    {
       code: "BRAND_NEW_CODE",
       label: "A line the web has not met",
       amountMinor: 500_000,
@@ -58,6 +63,18 @@ describe("ResultDetail breakdown", () => {
     );
     expect(await screen.findByText("Flying time, 1.5 hours")).toBeTruthy();
     expect(screen.getByText("A line the web has not met")).toBeTruthy();
+  });
+
+  it("shows the short-notice adjustment as its own labelled row", async () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ResultDetail searchId="s1" resultId="r1" />
+      </QueryClientProvider>,
+    );
+    const row = (
+      await screen.findByText("Short-notice adjustment (departs in 3 days)")
+    ).closest("tr");
+    expect(row?.textContent).toContain("₹4,000.00");
   });
 });
 

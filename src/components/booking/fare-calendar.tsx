@@ -18,11 +18,24 @@ import {
 } from "@/lib/format/zoned";
 import { cn } from "@/lib/utils";
 import { FieldTile } from "./field-tile";
-import { calendarDayState, shortRupees } from "./format";
+import { calendarDayState, shortNoticeMark, shortRupees } from "./format";
 import { ResponsivePicker, useIsDesktop } from "./responsive-picker";
 import { useToday } from "./use-today";
 
-type Calendar = Schemas["FareCalendarResponseDto"];
+// TODO-merge: `shortNoticeFactor` arrives with the API's regenerated types
+// (CR-4); until then it is typed here from the contract.
+type Calendar = Omit<Schemas["FareCalendarResponseDto"], "days"> & {
+  days: (Schemas["FareCalendarDayDto"] & {
+    shortNoticeFactor?: number | null;
+  })[];
+};
+
+/** Tint strength by short-notice step: warm, never the success or accent tones. */
+const SHORT_NOTICE_TINT = {
+  1: "bg-warning/10 hover:bg-warning/20",
+  2: "bg-warning/20 hover:bg-warning/30",
+  3: "bg-warning/30 hover:bg-warning/40",
+} as const;
 
 const WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 /** Hourly departures offered in the picker, India time. */
@@ -156,6 +169,11 @@ export function FareCalendar({
     monthQuery(months[1], firstCalendar.isSuccess || firstCalendar.isError),
   );
   const calendars = [firstCalendar, secondCalendar];
+  const showsShortNotice = months.some((_, index) =>
+    (calendars[index]?.data?.data?.days ?? []).some(
+      (day) => shortNoticeMark(day.shortNoticeFactor) !== null,
+    ),
+  );
 
   return (
     <ResponsivePicker
@@ -277,11 +295,14 @@ export function FareCalendar({
                     const price = fare?.lowest
                       ? shortRupees(fare.lowest.amountMinor)
                       : null;
+                    const mark = price
+                      ? shortNoticeMark(fare?.shortNoticeFactor)
+                      : null;
                     const spoken =
                       state === "none"
                         ? "no aircraft"
                         : price
-                          ? `${roundTrip ? "one-way " : ""}estimate from ${price}${state === "cheapest" ? ", cheapest day" : ""}`
+                          ? `${roundTrip ? "one-way " : ""}estimate from ${price}${state === "cheapest" ? ", cheapest day" : ""}${mark ? `, short-notice ${mark.text}` : ""}`
                           : "";
                     return (
                       <button
@@ -294,14 +315,17 @@ export function FareCalendar({
                           .join(", ")}
                         onClick={() => onDateChange(day)}
                         className={cn(
-                          "flex h-11 w-full flex-col items-center justify-center rounded-sm text-body-sm tabular-nums",
+                          "flex w-full flex-col items-center justify-center rounded-sm text-body-sm tabular-nums",
                           "transition-colors duration-150 ease-standard outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                          // Fixed once a route is set, so estimates arriving never move the grid.
+                          ready ? "h-14" : "h-11",
                           before && "cursor-not-allowed text-subtle",
                           state === "none" && "text-subtle hover:bg-surface",
                           (state === "available" || state === "unknown") &&
                             "hover:bg-surface",
                           state === "cheapest" &&
                             "bg-success/10 hover:bg-success/20",
+                          mark && !selected && SHORT_NOTICE_TINT[mark.step],
                           selected &&
                             "bg-accent-fill text-accent-foreground hover:bg-accent-fill",
                         )}
@@ -323,6 +347,19 @@ export function FareCalendar({
                             {price}
                           </span>
                         ) : null}
+                        {mark ? (
+                          <span
+                            aria-hidden="true"
+                            className={cn(
+                              "text-micro font-medium",
+                              selected
+                                ? "text-accent-foreground"
+                                : "text-warning",
+                            )}
+                          >
+                            {mark.text}
+                          </span>
+                        ) : null}
                       </button>
                     );
                   })}
@@ -331,6 +368,12 @@ export function FareCalendar({
             );
           })}
         </div>
+
+        {showsShortNotice ? (
+          <p className="text-caption text-muted">
+            {SEARCH_LANDING.calendarShortNoticeLegend}
+          </p>
+        ) : null}
 
         {dateOnly ? (
           <div className="flex justify-end">

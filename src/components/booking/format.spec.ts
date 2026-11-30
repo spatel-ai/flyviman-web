@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calendarDayState, shortRupees } from "./format";
+import { calendarDayState, shortNoticeMark, shortRupees } from "./format";
 
 describe("shortRupees", () => {
   it("shortens in thousands, lakhs and crores", () => {
@@ -40,5 +40,20 @@ describe("calendarDayState", () => {
         fare: { availableCount: 1, lowestMinor: 100 },
       }),
     ).toBe("cheapest");
+  });
+});
+
+describe("shortNoticeMark", () => {
+  it("has no mark without a surcharge", () => {
+    expect(shortNoticeMark(null)).toBeNull();
+    expect(shortNoticeMark(undefined)).toBeNull();
+    expect(shortNoticeMark(1)).toBeNull();
+  });
+
+  it("says the percentage and strengthens the tint with the factor", () => {
+    expect(shortNoticeMark(1.2)).toEqual({ text: "+20%", step: 1 });
+    expect(shortNoticeMark(1.4)).toEqual({ text: "+40%", step: 2 });
+    expect(shortNoticeMark(1.8)).toEqual({ text: "+80%", step: 3 });
+    expect(shortNoticeMark(2)).toEqual({ text: "+100%", step: 3 });
   });
 });
