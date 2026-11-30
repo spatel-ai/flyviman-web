@@ -62,6 +62,7 @@ export default defineConfig({
         // Tests sign in and request codes far more often than a person does.
         RATE_LIMIT_AUTH_PER_MINUTE: "100000",
         RATE_LIMIT_BOOKING_PER_WINDOW: "100000",
+        RATE_LIMIT_CHAT_PER_MINUTE: "100000",
         RATE_LIMIT_DEFAULT_PER_MINUTE: "100000",
         RATE_LIMIT_ENQUIRY_PER_WINDOW: "100000",
         RATE_LIMIT_SEARCH_PER_MINUTE: "100000",

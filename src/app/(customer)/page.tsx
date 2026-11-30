@@ -3,6 +3,7 @@ import { CategoryTiles } from "@/features/home/category-tiles";
 import { HomeBanner } from "@/features/home/home-banner";
 import { Hero } from "@/features/home/hero";
 import { TrustStrip } from "@/features/home/trust-strip";
+import { ChatLauncher } from "@/features/home/chat/chat-launcher";
 import { PageTransition } from "@/components/motion/page-transition";
 
 export default function HomePage() {
@@ -14,6 +15,7 @@ export default function HomePage() {
       <Hero />
       <CategoryTiles />
       <TrustStrip />
+      <ChatLauncher />
     </PageTransition>
   );
 }
