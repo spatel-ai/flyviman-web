@@ -18,6 +18,7 @@ const AIRCRAFT: AircraftRate = {
   sectorRateMinor: null,
   fixedRoutes: [],
   currency: "INR",
+  lastChangedByFlyvimanAt: null,
 };
 
 describe("describeRate", () => {
@@ -70,6 +71,7 @@ describe("describeDefaults", () => {
       otherChargeMinor: 100_000,
       otherChargeLabel: "De-icing",
       currency: "INR",
+      lastChangedByFlyvimanAt: null,
     });
     const byLabel = Object.fromEntries(items.map((i) => [i.label, i.value]));
     expect(byLabel["Minimum billable hours"]).toBe("2 h per day");

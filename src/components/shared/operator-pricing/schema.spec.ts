@@ -177,6 +177,7 @@ describe("operator pricing form", () => {
         otherChargeLabel: null,
         ...body,
         currency: "INR",
+        lastChangedByFlyvimanAt: null,
       }),
     ).toEqual({
       ...values,

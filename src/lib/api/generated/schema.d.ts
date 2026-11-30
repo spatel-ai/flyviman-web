@@ -2095,11 +2095,39 @@ export interface paths {
       cookie?: never;
     };
     /**
-     * An operator's rates and charges (read-only)
-     * @description The operator-wide defaults and each aircraft’s rate in force now, as the operator set them. Finance and super administrators only (403 for operations). 404 for an unknown operator.
+     * An operator's rates and charges
+     * @description The operator-wide defaults and each aircraft’s rate in force now. Finance and super administrators only (403 for operations). 404 for an unknown operator.
      */
     get: operations["AdminOperatorPricingController_get"];
-    put?: never;
+    /**
+     * Set an operator's pricing defaults on its behalf (new rule versions, audited)
+     * @description The same fields as `PUT /operator/pricing`, plus a reason (10 to 500 characters) kept in the audit record. 404 for an unknown operator; 409 `OPERATOR_NOT_APPROVED` unless the operator is approved. When anything changed, the operator’s administrators are told when and why, without amounts.
+     */
+    put: operations["AdminOperatorPricingController_setOperator"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/operators/{id}/aircraft/{aircraftId}/pricing": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * One of an operator's aircraft's rates
+     * @description 404 for an unknown operator, or an aircraft that is not this operator’s.
+     */
+    get: operations["AdminOperatorPricingController_getAircraft"];
+    /**
+     * Set one aircraft's rates on the operator's behalf (new rule versions, audited)
+     * @description The same fields as `PUT /operator/aircraft/:id/pricing`, plus a reason (10 to 500 characters) kept in the audit record. 404 for an unknown operator or an aircraft that is not its; 409 `OPERATOR_NOT_APPROVED` unless the operator is approved. When anything changed, the operator’s administrators are told when and why, without amounts.
+     */
+    put: operations["AdminOperatorPricingController_setAircraft"];
     post?: never;
     delete?: never;
     options?: never;
@@ -5719,6 +5747,11 @@ export interface components {
       currency: string;
       /** @description Null when no other charge is set. */
       otherChargeLabel: string | null;
+      /**
+       * Format: date-time
+       * @description When a Flyviman finance or super administrator last changed these values on the operator’s behalf; null if never.
+       */
+      lastChangedByFlyvimanAt: string | null;
     };
     OperatorPricingDto: {
       /**
@@ -5844,6 +5877,11 @@ export interface components {
       aircraftId: string;
       /** @example INR */
       currency: string;
+      /**
+       * Format: date-time
+       * @description When a Flyviman finance or super administrator last changed this aircraft’s rate on the operator’s behalf; null if never.
+       */
+      lastChangedByFlyvimanAt: string | null;
     };
     FixedRouteDto: {
       /**
@@ -6166,6 +6204,11 @@ export interface components {
       aircraftId: string;
       /** @example INR */
       currency: string;
+      /**
+       * Format: date-time
+       * @description When a Flyviman finance or super administrator last changed this aircraft’s rate on the operator’s behalf; null if never.
+       */
+      lastChangedByFlyvimanAt: string | null;
       /** @example VT-ABC */
       registration: string;
       manufacturer: string;
@@ -6182,6 +6225,118 @@ export interface components {
       aircraft: components["schemas"]["AdminAircraftPricingDto"][];
       /** @description All of the operator’s aircraft. */
       aircraftTotal: number;
+    };
+    AdminOperatorPricingChangeDto: {
+      /**
+       * @description Minimum billable hours per flight.
+       * @example 1.5
+       */
+      minBillableHours: number | null;
+      /**
+       * @description Positioning and return flying, charged as this share of the hourly rate.
+       * @example 0.8
+       */
+      positioningRateFactor: number | null;
+      /**
+       * @description Positioning within this distance is not charged.
+       * @example 50
+       */
+      freeWithinKm: number | null;
+      /**
+       * @description Landing charge in paise, used where the airport has none on record.
+       * @example 1500000
+       */
+      landingFallbackMinor: number | null;
+      /**
+       * @description Handling charge per stop in paise, used where the airport has none on record.
+       * @example 500000
+       */
+      handlingFallbackMinor: number | null;
+      /**
+       * @description Round trips: per hour on the ground between a same-day outbound and return, in paise, beyond `waitingFreeHours`. Left out: unchanged; `null` clears.
+       * @example 2000000
+       */
+      waitingHourlyMinor?: number | null;
+      /**
+       * @description Hours of waiting not charged. Left out: unchanged (0 for a new waiting charge); `null` sets 0. Sent alone, it changes the free hours of the waiting charge in force; ignored when there is none.
+       * @example 1
+       */
+      waitingFreeHours?: number | null;
+      /**
+       * @description Round trips: per night the aircraft spends away from base, in paise. Left out: unchanged; `null` clears.
+       * @example 5000000
+       */
+      overnightMinor?: number | null;
+      /**
+       * @description Round trips: crew allowance and accommodation per night away from base, in paise (0 when included in the overnight charge). Left out: unchanged; `null` clears.
+       * @example 3000000
+       */
+      crewNightMinor?: number | null;
+      /**
+       * @description `LEG`: each flight bills at least the minimum. `DAY`: the flights together bill at least the minimum for each day from departure to return (multi-day trips). Hourly-priced aircraft only. Left out: unchanged (`LEG` for a new minimum); `null` sets `LEG`.
+       * @enum {string|null}
+       */
+      minBillableHoursPer?: "LEG" | "DAY" | null;
+      /**
+       * @description Fuel surcharge per flight of the customer, in paise. Left out: unchanged; `null` clears.
+       * @example 500000
+       */
+      fuelSurchargePerFlightMinor?: number | null;
+      /**
+       * @description Permits per flight of the customer, in paise. Left out: unchanged; `null` clears.
+       * @example 200000
+       */
+      permitPerFlightMinor?: number | null;
+      /**
+       * @description Navigation charges per flight of the customer, in paise. Left out: unchanged; `null` clears.
+       * @example 100000
+       */
+      navigationPerFlightMinor?: number | null;
+      /**
+       * @description One other charge per trip, in paise, shown to customers under `otherChargeLabel`. Left out: unchanged; `null` clears it and its label.
+       * @example 300000
+       */
+      otherChargeMinor?: number | null;
+      /**
+       * @description The other charge's name, shown to customers. Required with a new other charge; left out: unchanged.
+       * @example Catering
+       */
+      otherChargeLabel?: string;
+      /**
+       * @description Why Flyviman changes the operator’s rates. Kept in the audit record and sent to the operator’s administrators.
+       * @example Rates agreed with the operator by email on 28 November
+       */
+      reason: string;
+    };
+    AdminAircraftPricingChangeDto: {
+      /**
+       * @description Hourly rate in paise (₹1,80,000 is 18000000).
+       * @example 18000000
+       */
+      hourlyRateMinor: number | null;
+      /** @description The aircraft's rates (hourly, sector, fixed routes) already include GST. They are reduced before tax is added. */
+      taxInclusive: boolean;
+      /** @description The aircraft's rates (hourly, sector, fixed routes) already include Flyviman's commission. They are reduced before commission is added. */
+      commissionInclusive: boolean;
+      /** @description Overrides the operator's minimum billable hours for this aircraft. Required; `null` clears the override. */
+      minBillableHours: number | null;
+      /**
+       * @description `LEG`: each flight bills at least the minimum. `DAY`: the flights together bill at least the minimum for each day from departure to return (multi-day trips). Hourly-priced aircraft only. Left out: unchanged (`LEG` for a new minimum); `null` sets `LEG`.
+       * @enum {string|null}
+       */
+      minBillableHoursPer?: "LEG" | "DAY" | null;
+      /**
+       * @description Price per flight in paise, used when the aircraft's pricing model is `SECTOR`. Left out: unchanged; `null` clears.
+       * @example 25000000
+       */
+      sectorRateMinor?: number | null;
+      /** @description Fixed prices per route, used when the aircraft's pricing model is `FIXED_ROUTE`; a route is priced in either direction and listed once. The complete list. Left out: unchanged; `null` or `[]` clears. */
+      fixedRoutes?: components["schemas"]["FixedRouteDto"][] | null;
+      /**
+       * @description Why Flyviman changes the operator’s rates. Kept in the audit record and sent to the operator’s administrators.
+       * @example Rates agreed with the operator by email on 28 November
+       */
+      reason: string;
     };
     AuditLogResponseDto: {
       /** Format: uuid */
@@ -11718,6 +11873,79 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["AdminOperatorPricingDto"];
+        };
+      };
+    };
+  };
+  AdminOperatorPricingController_setOperator: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AdminOperatorPricingChangeDto"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OperatorPricingResponseDto"];
+        };
+      };
+    };
+  };
+  AdminOperatorPricingController_getAircraft: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        aircraftId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AircraftPricingResponseDto"];
+        };
+      };
+    };
+  };
+  AdminOperatorPricingController_setAircraft: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        aircraftId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AdminAircraftPricingChangeDto"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AircraftPricingResponseDto"];
         };
       };
     };

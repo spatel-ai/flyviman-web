@@ -107,6 +107,16 @@ export const queryKeys = {
   adminPromotions: (filter: object) => ["admin", "promotions", filter] as const,
   adminOperatorPricing: (id: string) =>
     ["admin", "operators", id, "pricing"] as const,
+  /** Starts with `adminOperatorPricing(operatorId)`, so refreshing the operator's rates refreshes it too. */
+  adminAircraftPricing: (operatorId: string, aircraftId: string) =>
+    [
+      "admin",
+      "operators",
+      operatorId,
+      "pricing",
+      "aircraft",
+      aircraftId,
+    ] as const,
   adminPriceCalculations: (filter: object) =>
     ["admin", "price-calculations", "list", filter] as const,
   adminPriceCalculation: (id: string) =>
