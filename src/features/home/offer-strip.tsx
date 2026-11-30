@@ -92,7 +92,7 @@ function OfferCard({ offer, wide }: { offer: PublicOffer; wide: boolean }) {
     <article
       data-testid="offer-card"
       className={cn(
-        "offer-card group relative flex h-full flex-col overflow-hidden rounded-xl bg-surface",
+        "offer-card group flex h-full flex-col overflow-hidden rounded-xl bg-surface",
         // A gentle lift on hover (motion level 1); none under reduced motion.
         "transition duration-250 ease-emphasis hover:-translate-y-0.5 hover:shadow-md motion-reduce:hover:translate-y-0",
         wide && "md:flex-row",
@@ -152,8 +152,7 @@ function OfferCard({ offer, wide }: { offer: PublicOffer; wide: boolean }) {
             className={buttonClasses({
               variant: "secondary",
               size: "md",
-              // The whole card answers the pointer; the button keeps the focus ring.
-              className: "bg-background after:absolute after:inset-0",
+              className: "bg-background",
             })}
           >
             {offer.ctaLabel}
