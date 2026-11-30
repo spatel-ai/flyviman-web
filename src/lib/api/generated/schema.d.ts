@@ -966,7 +966,7 @@ export interface paths {
     put?: never;
     /**
      * Send the administrator's invitation again
-     * @description A new link, valid 72 hours; the one sent before stops working. Only while `invitePending` (409 `OPERATOR_INVITE_NOT_PENDING` once the administrator has accepted, or their account is suspended). Audited as `operator.reinvite`. A repeat with the same `Idempotency-Key` returns the first answer and sends nothing.
+     * @description A new link, valid 72 hours; the one sent before stops working. Only while `invitePending` (409 `OPERATOR_INVITE_NOT_PENDING` once the administrator has accepted, or their account is suspended). At most 5 invitation emails per operator per hour, the first one included (429 `RATE_LIMITED`). Audited as `operator.reinvite`. A repeat with the same `Idempotency-Key` returns the first answer and sends nothing.
      */
     post: operations["AdminOperatorsController_resendInvite"];
     delete?: never;
