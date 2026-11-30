@@ -239,6 +239,12 @@ export const RULE_META: Record<RuleType, RuleMeta> = {
     description: "Which trips an aircraft is offered for. Not managed here.",
     fields: [],
   },
+  // Managed in its own section (short-notice-rules.tsx), not by the generic form.
+  SHORT_NOTICE: {
+    label: "Short-notice pricing",
+    description: "A factor on the operator's price by days before departure.",
+    fields: [],
+  },
 };
 
 /** Rule types this screen has a form for; a type with no fields has none. */
@@ -256,8 +262,6 @@ const OPERATOR_TYPE_LABELS: Record<string, string> = {
   HOURLY_RATE: "Hourly rate",
   LANDING: "Landing charge",
   HANDLING: "Handling charge",
-  // Managed in its own section (short-notice-rules.tsx), not by the generic form.
-  SHORT_NOTICE: "Short-notice pricing",
 };
 
 export function ruleLabel(type: string): string {

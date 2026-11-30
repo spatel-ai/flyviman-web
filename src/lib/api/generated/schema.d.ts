@@ -2247,6 +2247,54 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/admin/operators/{id}/pricing/short-notice": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * An operator's fleet short-notice pricing (CR-4)
+     * @description The operator’s own fleet curve (null when it inherits), the curve in force without an aircraft (the fleet curve or the platform default), the platform master switch and the platform default. Flyviman’s only: operators never see it (owner, 2026-11-30); 403 for operations (D-179); 404 for an unknown operator.
+     */
+    get: operations["AdminOperatorPricingController_getShortNotice"];
+    /**
+     * Set or remove an operator's fleet short-notice curve (new rule version, audited)
+     * @description `{ enabled, steps, reason }` sets the fleet curve (`enabled: false` switches it off for the fleet and keeps the steps); `{ inherit: true, reason }` removes it, so the platform default applies. A platform or category master switch that is off still wins. The reason (10 to 500 characters) is kept in the audit record. 404 for an unknown operator; 409 `OPERATOR_NOT_APPROVED` unless the operator is approved. The operator is not told.
+     */
+    put: operations["AdminOperatorPricingController_setShortNotice"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/operators/{id}/aircraft/{aircraftId}/pricing/short-notice": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * One of an operator's aircraft's short-notice pricing (CR-4)
+     * @description 404 for an unknown operator, or an aircraft that is not this operator’s.
+     */
+    get: operations["AdminOperatorPricingController_getAircraftShortNotice"];
+    /**
+     * Set or remove one aircraft's short-notice curve (new rule version, audited)
+     * @description `{ enabled, steps, reason }` sets the aircraft’s curve (`enabled: false` switches it off for this aircraft); `{ inherit: true, reason }` removes it, so the fleet curve, the category curve or the platform default applies. 400 for an air ambulance aircraft, which is never priced for short notice (rule 7). 404 for an unknown operator or an aircraft that is not its; 409 `OPERATOR_NOT_APPROVED` unless the operator is approved. The operator is not told.
+     */
+    put: operations["AdminOperatorPricingController_setAircraftShortNotice"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/admin/audit-logs": {
     parameters: {
       query?: never;
@@ -2390,7 +2438,7 @@ export interface paths {
     };
     /**
      * Lowest estimate and aircraft count for each day of a month
-     * @description 422 `CATEGORY_DISABLED` while the platform has the category switched off.
+     * @description Operations, finance and super administrators only: no public per-date prices. 422 `CATEGORY_DISABLED` while the platform has the category switched off.
      */
     get: operations["SearchController_calendar"];
     put?: never;
@@ -6238,7 +6286,8 @@ export interface components {
         | "MARKUP"
         | "SERVICE_FEE"
         | "DISCOUNT"
-        | "MATCHING_LIMITS";
+        | "MATCHING_LIMITS"
+        | "SHORT_NOTICE";
       /** @enum {string} */
       scope: "PLATFORM" | "CATEGORY";
       /** @description The aircraft category of a CATEGORY rule; none for PLATFORM. */
@@ -6486,6 +6535,8 @@ export interface components {
       registration: string;
       manufacturer: string;
       model: string;
+      /** @description Air ambulance aircraft have no short-notice pricing (rule 7). */
+      category: components["schemas"]["AircraftCategory"];
       /** @description Which of the rates the engine uses. */
       pricingModel: components["schemas"]["AircraftPricingModel"];
     };
@@ -6605,6 +6656,63 @@ export interface components {
       sectorRateMinor?: number | null;
       /** @description Fixed prices per route, used when the aircraft's pricing model is `FIXED_ROUTE`; a route is priced in either direction and listed once. The complete list. Left out: unchanged; `null` or `[]` clears. */
       fixedRoutes?: components["schemas"]["FixedRouteDto"][] | null;
+      /**
+       * @description Why Flyviman changes the operator’s rates. Kept in the audit record and sent to the operator’s administrators.
+       * @example Rates agreed with the operator by email on 28 November
+       */
+      reason: string;
+    };
+    ShortNoticeStepDto: {
+      /**
+       * @description From this many days before departure, inclusive: calendar days from today in India to the India date of the departure instant; 0 is the day itself. Distinct within a curve.
+       * @example 4
+       */
+      minDays: number;
+      /**
+       * @description The multiplier on the operator subtotal, two decimals at most.
+       * @example 1.4
+       */
+      factor: number;
+    };
+    ShortNoticeCurveDto: {
+      /** @description Off: no short-notice adjustment where this curve applies. */
+      enabled: boolean;
+      /** @description At most 12 steps, at least one when on; when off, the steps are kept (any number up to 12, or none) so switching back on restores the curve. The factor is the one of the step with the highest `minDays` at most the days left; a departure further out than every step pays 1.0. Returned from the furthest out. */
+      steps: components["schemas"]["ShortNoticeStepDto"][];
+    };
+    /**
+     * @description Whose curve applies: the most specific set, unless a Flyviman master switch (platform or category) is off, which then applies.
+     * @enum {string}
+     */
+    ShortNoticeSource: "AIRCRAFT" | "OPERATOR" | "CATEGORY" | "PLATFORM";
+    ShortNoticeEffectiveDto: {
+      /** @description Off: no short-notice adjustment where this curve applies. */
+      enabled: boolean;
+      /** @description At most 12 steps, at least one when on; when off, the steps are kept (any number up to 12, or none) so switching back on restores the curve. The factor is the one of the step with the highest `minDays` at most the days left; a departure further out than every step pays 1.0. Returned from the furthest out. */
+      steps: components["schemas"]["ShortNoticeStepDto"][];
+      /** @description Whose curve applies: the most specific set, unless a Flyviman master switch (platform or category) is off, which then applies. */
+      source: components["schemas"]["ShortNoticeSource"];
+    };
+    ShortNoticeViewDto: {
+      /** @description The curve set at this level (the fleet, or this aircraft); null when it inherits. */
+      own: components["schemas"]["ShortNoticeCurveDto"] | null;
+      /** @description The curve the engine applies. For the fleet view, without an aircraft or category: the fleet curve or the platform default. For an aircraft: aircraft, fleet, category, then platform. An air ambulance aircraft never pays a short-notice adjustment: off. */
+      effective: components["schemas"]["ShortNoticeEffectiveDto"];
+      /** @description False when Flyviman has switched short-notice pricing off (platform, or this aircraft’s category); no curve below applies then. The fleet view reflects the platform switch only. */
+      masterEnabled: boolean;
+      /** @description Flyviman’s platform curve, the starting point for a new curve. */
+      platformDefault: components["schemas"]["ShortNoticeCurveDto"];
+    };
+    AdminSetShortNoticeDto: {
+      /**
+       * @description True removes this level’s curve, so the next level’s applies. Not combined with `enabled` or `steps`.
+       * @enum {boolean}
+       */
+      inherit?: true;
+      /** @description Required unless `inherit`. Off: no adjustment here. */
+      enabled?: boolean;
+      /** @description Required unless `inherit`. At most 12 steps, at least one when on; when off, the steps are kept (any number up to 12, or none) so switching back on restores the curve. The factor is the one of the step with the highest `minDays` at most the days left; a departure further out than every step pays 1.0. Returned from the furthest out. */
+      steps?: components["schemas"]["ShortNoticeStepDto"][];
       /**
        * @description Why Flyviman changes the operator’s rates. Kept in the audit record and sent to the operator’s administrators.
        * @example Rates agreed with the operator by email on 28 November
@@ -12076,7 +12184,8 @@ export interface operations {
           | "MARKUP"
           | "SERVICE_FEE"
           | "DISCOUNT"
-          | "MATCHING_LIMITS";
+          | "MATCHING_LIMITS"
+          | "SHORT_NOTICE";
         /** @description true (the default): rules in force now. false: every version, newest first, ended ones included. */
         active?: boolean;
       };
@@ -12423,6 +12532,100 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["AircraftPricingResponseDto"];
+        };
+      };
+    };
+  };
+  AdminOperatorPricingController_getShortNotice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ShortNoticeViewDto"];
+        };
+      };
+    };
+  };
+  AdminOperatorPricingController_setShortNotice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AdminSetShortNoticeDto"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ShortNoticeViewDto"];
+        };
+      };
+    };
+  };
+  AdminOperatorPricingController_getAircraftShortNotice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        aircraftId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ShortNoticeViewDto"];
+        };
+      };
+    };
+  };
+  AdminOperatorPricingController_setAircraftShortNotice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        aircraftId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AdminSetShortNoticeDto"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ShortNoticeViewDto"];
         };
       };
     };

@@ -1,138 +1,99 @@
-import { expect, test, type Page, type Route } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { API_URL } from "./support/api";
-import { approvedAircraft, asStaff } from "./support/operators";
+import { approvedAircraft, asStaff, csrf } from "./support/operators";
 
 /**
- * CR-4 short-notice pricing, admin only (owner, 2026-11-30). The curve endpoints are
- * built in parallel (slot 7), so they are stubbed here with `page.route`;
- * TODO-merge: swap the stubs for the real API once both are merged.
+ * CR-4 short-notice pricing, admin only (owner, 2026-11-30), against the real
+ * API. The category switch changes what every helicopter estimate pays, so it
+ * runs in one project only and ends its rule afterwards; no other journey
+ * prices helicopters.
  */
 
-const DEFAULT = {
-  enabled: true,
-  steps: [
-    { minDays: 14, factor: 1 },
-    { minDays: 10, factor: 1.2 },
-    { minDays: 7, factor: 1.3 },
-    { minDays: 4, factor: 1.4 },
-    { minDays: 2, factor: 1.5 },
-    { minDays: 1, factor: 1.8 },
-    { minDays: 0, factor: 2 },
-  ],
-};
-
-const VIEW = {
-  own: null,
-  effective: { ...DEFAULT, source: "PLATFORM" },
-  masterEnabled: true,
-  platformDefault: DEFAULT,
-};
-
-function cors(route: Route) {
-  const origin = route.request().headers()["origin"] ?? "*";
-  return {
-    "access-control-allow-origin": origin,
-    "access-control-allow-credentials": "true",
-    "access-control-allow-headers": "*",
-    "access-control-allow-methods": "GET,PUT,POST,PATCH,OPTIONS",
-  };
-}
-
-/** Serves a curve at `pattern`: GET gives `view`, PUT is recorded and echoed as set. */
-async function stubCurve(
-  page: Page,
-  pattern: string | RegExp,
-  view: unknown = VIEW,
-) {
-  const puts: Record<string, unknown>[] = [];
-  await page.route(pattern, async (route) => {
-    const request = route.request();
-    if (request.method() === "OPTIONS") {
-      await route.fulfill({ status: 204, headers: cors(route) });
-    } else if (request.method() === "PUT") {
-      const body = request.postDataJSON() as Record<string, unknown>;
-      puts.push(body);
-      await route.fulfill({
-        status: 200,
-        headers: cors(route),
-        json: {
-          data: { ...(view as object), own: body.inherit ? null : body },
-          meta: { requestId: "stub" },
-        },
-      });
-    } else {
-      await route.fulfill({
-        status: 200,
-        headers: cors(route),
-        json: { data: view, meta: { requestId: "stub" } },
-      });
-    }
+/** Ends the helicopter short-notice rule this test (or an interrupted run) left. */
+async function clearHelicopter(page: Page) {
+  const list = await page.request.get(`${API_URL}admin/pricing-rules`, {
+    params: { scope: "CATEGORY", type: "SHORT_NOTICE", active: "true" },
   });
-  return puts;
+  for (const rule of (await list.json()).data as {
+    id: string;
+    scopeRef: string;
+  }[]) {
+    if (rule.scopeRef !== "HELICOPTER") continue;
+    await page.request.post(
+      `${API_URL}admin/pricing-rules/${rule.id}/deactivate`,
+      {
+        headers: await csrf(page),
+        data: { reason: "Left by an end-to-end test" },
+      },
+    );
+  }
 }
 
 test("finance turns short-notice pricing off for a category, with a reason", async ({
   browser,
 }) => {
-  const finance = await asStaff(browser, "finance");
-  const posts: Record<string, unknown>[] = [];
-  // TODO-merge: the real API accepts type=SHORT_NOTICE once slot 7 is merged.
-  await finance.page.route(/\/admin\/pricing-rules\?.*SHORT_NOTICE/, (route) =>
-    route.request().method() === "OPTIONS"
-      ? route.fulfill({ status: 204, headers: cors(route) })
-      : route.fulfill({
-          status: 200,
-          headers: cors(route),
-          json: { data: [], meta: { requestId: "stub", total: 0 } },
-        }),
+  test.skip(
+    test.info().project.name === "mobile",
+    "One platform-wide category switch per run; desktop covers it",
   );
-  await finance.page.route(/\/admin\/pricing-rules$/, async (route) => {
-    const request = route.request();
-    if (request.method() === "OPTIONS") {
-      return route.fulfill({ status: 204, headers: cors(route) });
+  const finance = await asStaff(browser, "finance");
+  await clearHelicopter(finance.page);
+  const posts: Record<string, unknown>[] = [];
+  finance.page.on("request", (request) => {
+    if (
+      request.method() === "POST" &&
+      request.url().endsWith("/admin/pricing-rules")
+    ) {
+      posts.push(request.postDataJSON() as Record<string, unknown>);
     }
-    if (request.method() !== "POST") return route.fallback();
-    posts.push(request.postDataJSON() as Record<string, unknown>);
-    return route.fulfill({
-      status: 201,
-      headers: cors(route),
-      json: { data: {}, meta: { requestId: "stub" } },
-    });
   });
 
-  await finance.page.goto("/admin/pricing/rules");
-  const section = finance.page.getByRole("region", {
-    name: "Short-notice pricing",
-  });
-  await section
-    .getByRole("button", { name: "Change short-notice pricing for helicopter" })
-    .click();
-  const dialog = finance.page.getByRole("dialog");
-  await dialog
-    .getByRole("checkbox", {
-      name: "Short-notice pricing is on for helicopter",
-    })
-    .click();
-  // The reason is required.
-  await dialog.getByRole("button", { name: "Save new version" }).click();
-  await expect(dialog.getByText(/Say why/)).toBeVisible();
-  expect(posts).toHaveLength(0);
-  await dialog
-    .getByRole("textbox", { name: "Reason" })
-    .fill("Helicopters are priced by quote only");
-  await dialog.getByRole("button", { name: "Save new version" }).click();
-  await expect(
-    finance.page.getByText("Short-notice pricing saved").first(),
-  ).toBeVisible();
-  expect(posts).toHaveLength(1);
-  expect(posts[0]).toMatchObject({
-    type: "SHORT_NOTICE",
-    scope: "CATEGORY",
-    scopeRef: "HELICOPTER",
-    config: { enabled: false },
-    reason: "Helicopters are priced by quote only",
-  });
-  await finance.context.close();
+  try {
+    await finance.page.goto("/admin/pricing/rules");
+    const section = finance.page.getByRole("region", {
+      name: "Short-notice pricing",
+    });
+    await section
+      .getByRole("button", {
+        name: "Change short-notice pricing for helicopter",
+      })
+      .click();
+    const dialog = finance.page.getByRole("dialog");
+    await dialog
+      .getByRole("checkbox", {
+        name: "Short-notice pricing is on for helicopter",
+      })
+      .click();
+    // The reason is required.
+    await dialog.getByRole("button", { name: "Save new version" }).click();
+    await expect(dialog.getByText(/Say why/)).toBeVisible();
+    expect(posts).toHaveLength(0);
+    await dialog
+      .getByRole("textbox", { name: "Reason" })
+      .fill("Helicopters are priced by quote only");
+    await dialog.getByRole("button", { name: "Save new version" }).click();
+    await expect(
+      finance.page.getByText("Short-notice pricing saved").first(),
+    ).toBeVisible();
+    expect(posts).toHaveLength(1);
+    expect(posts[0]).toMatchObject({
+      type: "SHORT_NOTICE",
+      scope: "CATEGORY",
+      scopeRef: "HELICOPTER",
+      config: { enabled: false },
+      reason: "Helicopters are priced by quote only",
+    });
+    // The API kept it: the helicopter row now reads off.
+    await expect(
+      section.getByRole("row", { name: /^Helicopter/ }).getByRole("cell", {
+        name: "Off",
+        exact: true,
+      }),
+    ).toBeVisible();
+  } finally {
+    await clearHelicopter(finance.page);
+    await finance.context.close();
+  }
 });
 
 test("finance changes an operator's fleet curve on its behalf, with a reason", async ({
@@ -144,10 +105,17 @@ test("finance changes an operator's fleet curve on its behalf, with a reason", a
   const me = await page.request.get(`${API_URL}operator/me`);
   const operatorId = (await me.json()).data.operatorId as string;
   const finance = await asStaff(browser, "finance");
-  const puts = await stubCurve(
-    finance.page,
-    new RegExp(`/admin/operators/${operatorId}/pricing/short-notice$`),
-  );
+  const puts: Record<string, unknown>[] = [];
+  finance.page.on("request", (request) => {
+    if (
+      request.method() === "PUT" &&
+      request
+        .url()
+        .endsWith(`/admin/operators/${operatorId}/pricing/short-notice`)
+    ) {
+      puts.push(request.postDataJSON() as Record<string, unknown>);
+    }
+  });
   await finance.page.goto(`/admin/operators/${operatorId}`);
   const card = finance.page.getByRole("region", {
     name: "Short-notice pricing (fleet)",
@@ -167,6 +135,14 @@ test("finance changes an operator's fleet curve on its behalf, with a reason", a
   expect(puts[0]).toMatchObject({
     enabled: true,
     reason: "Agreed on the phone with the operator",
+  });
+  // Stored as the operator's own fleet curve (1 week: 7 days and in).
+  const stored = await finance.page.request.get(
+    `${API_URL}admin/operators/${operatorId}/pricing/short-notice`,
+  );
+  expect((await stored.json()).data).toMatchObject({
+    own: { enabled: true },
+    effective: { source: "OPERATOR" },
   });
   // Each aircraft has its own, opened from the table.
   await expect(

@@ -374,10 +374,8 @@ function AircraftShortNotice({
 }) {
   const [open, setOpen] = useState(false);
   const queryClient = useQueryClient();
-  // TODO-merge: `category` is read from the API's aircraft row once the contract
-  // carries it. Short-notice pricing never applies to air ambulance (the API refuses it).
-  const category = (aircraft as { category?: string }).category;
-  if (category?.startsWith("AIR_AMBULANCE")) {
+  // Short-notice pricing never applies to air ambulance (the API refuses it).
+  if (aircraft.category.startsWith("AIR_AMBULANCE")) {
     return <span className="text-body-sm text-muted">Not applicable</span>;
   }
   return (

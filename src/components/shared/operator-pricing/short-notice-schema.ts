@@ -1,35 +1,18 @@
 import { z } from "zod";
+import type { Schemas } from "@/lib/api/types";
 import { formatMoney } from "@/lib/format/money";
 
 /**
  * Short-notice pricing (CR-4): a curve of factors by days before departure.
  * Limits mirror the API's rule config; the API remains the judge.
- *
- * TODO-merge: these shapes are typed locally from the CR-4 contract
- * (BRIEF-cr4.md). After the merger regenerates the API types, replace them
- * with the generated schemas (`ShortNoticeView`).
  */
-export interface ShortNoticeStep {
-  minDays: number;
-  factor: number;
-}
+export type ShortNoticeStep = Schemas["ShortNoticeStepDto"];
 
-export interface ShortNoticeCurve {
-  enabled: boolean;
-  steps: ShortNoticeStep[];
-}
+export type ShortNoticeCurve = Schemas["ShortNoticeCurveDto"];
 
-export type ShortNoticeSource =
-  "AIRCRAFT" | "OPERATOR" | "CATEGORY" | "PLATFORM";
+export type ShortNoticeSource = Schemas["ShortNoticeSource"];
 
-export interface ShortNoticeView {
-  /** The curve set at this level; null when it inherits. */
-  own: ShortNoticeCurve | null;
-  effective: ShortNoticeCurve & { source: ShortNoticeSource };
-  /** False when Flyviman has switched the rule off for this category or for all. */
-  masterEnabled: boolean;
-  platformDefault: ShortNoticeCurve;
-}
+export type ShortNoticeView = Schemas["ShortNoticeViewDto"];
 
 export const MAX_STEPS = 12;
 export const MAX_DAYS = 365;

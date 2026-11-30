@@ -9,6 +9,7 @@ const AIRCRAFT: AircraftRate = {
   registration: "VT-ABC",
   manufacturer: "Embraer",
   model: "Phenom 300",
+  category: "LIGHT_JET",
   pricingModel: "HOURLY",
   hourlyRateMinor: 18_000_000,
   taxInclusive: false,

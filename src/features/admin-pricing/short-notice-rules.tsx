@@ -49,8 +49,7 @@ import {
 
 type Target = { scope: "PLATFORM" } | { scope: "CATEGORY"; category: string };
 
-const isShortNotice = (rule: PricingRule) =>
-  (rule.type as string) === "SHORT_NOTICE";
+const isShortNotice = (rule: PricingRule) => rule.type === "SHORT_NOTICE";
 
 /**
  * The platform and category short-notice curves (CR-4), with a master

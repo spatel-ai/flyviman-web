@@ -56,7 +56,9 @@ export async function fillAndSubmitSearch(page: Page) {
 
   const day = indiaDate(inDays(4, 6));
   await page.getByRole("button", { name: /^Departure:/ }).click();
-  await expect(page.getByText(/Choose your departure date, then a time/)).toBeVisible();
+  await expect(
+    page.getByText(/Choose your departure date, then a time/),
+  ).toBeVisible();
   const monthName = new Intl.DateTimeFormat("en-IN", {
     month: "long",
     year: "numeric",
