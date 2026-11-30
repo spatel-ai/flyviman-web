@@ -9,26 +9,58 @@ import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { apiFetch } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/errors";
 import { FormAlert } from "@/components/shared/form-alert";
-import { PASSWORD_MIN_LENGTH, resetSchema, type ResetValues } from "./schema";
+import {
+  PASSWORD_MIN_LENGTH,
+  resetSchema,
+  resetWithTermsSchema,
+  type ResetValues,
+} from "./schema";
+import { TermsCheckbox } from "./terms-checkbox";
 import { useSubmit } from "./use-submit";
 
+const TERMS_MESSAGE = "Accept the terms and the privacy policy to continue.";
+
 export function ResetPasswordForm() {
-  const token = useSearchParams().get("token");
+  const params = useSearchParams();
+  const token = params.get("token");
   const [done, setDone] = useState(false);
+  // An operator administrator added by Flyviman accepts the terms with the
+  // password: the invitation link says so, or the API does.
+  const [askTerms, setAskTerms] = useState(params.get("terms") === "1");
   const {
+    control,
     register,
     handleSubmit,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm<ResetValues>({ resolver: zodResolver(resetSchema) });
+  } = useForm<ResetValues>({
+    resolver: zodResolver(askTerms ? resetWithTermsSchema : resetSchema),
+    defaultValues: { password: "", confirm: "", acceptTerms: false },
+  });
   const { formError, submit } = useSubmit(setError, ["password"]);
 
   const onSubmit = submit(async (values: ResetValues) => {
-    await apiFetch("auth/password/reset", {
-      method: "POST",
-      body: { token, password: values.password },
-    });
+    try {
+      await apiFetch("auth/password/reset", {
+        method: "POST",
+        body: askTerms
+          ? { token, password: values.password, acceptTerms: true }
+          : { token, password: values.password },
+      });
+    } catch (error) {
+      if (
+        error instanceof ApiError &&
+        error.code === "VALIDATION_ERROR" &&
+        error.details.some((detail) => detail.field === "acceptTerms")
+      ) {
+        setAskTerms(true);
+        setError("acceptTerms", { type: "server", message: TERMS_MESSAGE });
+        return;
+      }
+      throw error;
+    }
     setDone(true);
   });
 
@@ -79,6 +111,7 @@ export function ResetPasswordForm() {
         error={errors.confirm?.message}
         {...register("confirm")}
       />
+      {askTerms ? <TermsCheckbox control={control} name="acceptTerms" /> : null}
       <Button type="submit" size="lg" loading={isSubmitting} className="mt-2">
         Set password
       </Button>

@@ -37,6 +37,9 @@ import {
 } from "./filters";
 import { InlineError } from "@/components/shared/inline-error";
 import { serviceLabel } from "@/lib/format/labels";
+import { useMe } from "@/lib/api/use-me";
+import { canReview } from "./actions";
+import { AddOperatorDialog } from "./add-operator-dialog";
 
 type OperatorSummary = Schemas["AdminOperatorSummaryDto"];
 
@@ -45,6 +48,7 @@ const COLUMNS = ["Company", "Contact", "Services", "Submitted", "Status"];
 export function OperatorsList() {
   const router = useRouter();
   const filter = parseOperatorFilter(useSearchParams());
+  const role = useMe().data?.role;
 
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: queryKeys.adminOperators(filter),
@@ -67,12 +71,18 @@ export function OperatorsList() {
 
   return (
     <div className="mt-6 flex flex-col gap-6">
-      <SearchForm
-        // Starts again from the URL when the view changes elsewhere.
-        key={filter.q}
-        initial={filter.q}
-        onSearch={(q) => show({ ...filter, q, page: 1 })}
-      />
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <SearchForm
+            // Starts again from the URL when the view changes elsewhere.
+            key={filter.q}
+            initial={filter.q}
+            onSearch={(q) => show({ ...filter, q, page: 1 })}
+          />
+        </div>
+        {/* Operations and super administrators; the API decides. */}
+        {canReview(role) ? <AddOperatorDialog /> : null}
+      </div>
       <Tabs
         value={filter.status}
         onValueChange={(status) =>

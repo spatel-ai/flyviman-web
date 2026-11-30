@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { ExpiryBadge } from "@/components/shared/expiry-badge";
 import { RecordNotFound } from "@/components/shared/record-not-found";
 import { StatusBadge } from "@/components/shared/status-badge";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/dialog";
@@ -37,6 +38,7 @@ import {
 } from "./labels";
 import { serviceLabel } from "@/lib/format/labels";
 import { useMe } from "@/lib/api/use-me";
+import { useAttemptKey } from "@/lib/idempotency";
 import { OperatorPricingPanel } from "./operator-pricing";
 
 type OperatorDetailData = Schemas["AdminOperatorDetailDto"];
@@ -118,11 +120,15 @@ export function OperatorDetail({ id }: { id: string }) {
       <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-2">
           <h1 className="text-h2 wrap-break-word">{operator.legalName}</h1>
-          <div>
+          <div className="flex flex-wrap items-center gap-2">
             <StatusBadge kind="operator" status={operator.status} />
+            {operator.invitePending ? (
+              <Badge tone="warning">Invited, pending</Badge>
+            ) : null}
           </div>
         </div>
         <DecisionActions operator={operator} role={role} />
+        <InviteActions operator={operator} role={role} />
       </div>
 
       <div className="mt-6 flex flex-col gap-6">
@@ -262,6 +268,97 @@ function DecisionActions({
           requireReason={dialog.requireReason}
           loading={decision.isPending}
           onConfirm={(reason) => decision.mutate({ action: open, reason })}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Sends a Flyviman-added operator's invitation again, while its
+ * administrator has not accepted (operations and super administrators; the
+ * API decides). The new link cancels the one sent before.
+ */
+function InviteActions({
+  operator,
+  role,
+}: {
+  operator: OperatorDetailData;
+  role: Schemas["Role"] | undefined;
+}) {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const attempt = useAttemptKey();
+  const [confirming, setConfirming] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const resend = useMutation({
+    mutationFn: () =>
+      apiFetch<OperatorDetailData>(
+        `admin/operators/${operator.id}/resend-invite`,
+        {
+          method: "POST",
+          headers: { "Idempotency-Key": attempt.keyFor(operator.id) },
+        },
+      ).then((result) => result.data),
+    onSuccess: (updated) => {
+      attempt.rotate();
+      queryClient.setQueryData(queryKeys.adminOperator(operator.id), updated);
+      setConfirming(false);
+      toast({
+        title: "Invitation sent again",
+        description: "The link sent before no longer works.",
+        tone: "success",
+      });
+    },
+    onError: (error) => {
+      // Only a lost answer keeps the key, so a retry cannot send twice.
+      if (!(error instanceof ApiError && error.status === 0)) attempt.rotate();
+      setConfirming(false);
+      setProblem(messageFor(error));
+      if (
+        error instanceof ApiError &&
+        (error.code === "OPERATOR_INVITE_NOT_PENDING" ||
+          error.code === "NOT_FOUND")
+      ) {
+        void queryClient.invalidateQueries({ queryKey: OPERATOR_QUERIES });
+      }
+    },
+  });
+
+  const canResend = operator.invitePending && canReview(role);
+  if (!canResend && !problem) return null;
+  return (
+    <div className="flex max-w-full flex-col gap-2 sm:items-end">
+      {canResend ? (
+        <Button
+          variant="secondary"
+          className="h-10"
+          loading={resend.isPending}
+          onClick={() => {
+            setProblem(null);
+            setConfirming(true);
+          }}
+        >
+          Resend invite
+        </Button>
+      ) : null}
+      {problem ? (
+        <p role="alert" className="text-body-sm text-danger sm:text-right">
+          {problem}
+        </p>
+      ) : null}
+      {confirming ? (
+        <ConfirmDialog
+          open
+          onOpenChange={(next) => {
+            if (!next && !resend.isPending) setConfirming(false);
+          }}
+          title="Send the invitation again?"
+          description={`The administrator at ${operator.contactEmail} gets a new link, valid for 72 hours. The link sent before stops working.`}
+          confirmLabel="Send invitation"
+          loading={resend.isPending}
+          onConfirm={() => resend.mutate()}
         />
       ) : null}
     </div>

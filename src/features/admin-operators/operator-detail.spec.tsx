@@ -39,6 +39,7 @@ const operator: Schemas["AdminOperatorDetailDto"] = {
   missing: ["document:INSURANCE"],
   reviewedById: null,
   createdAt: "2026-11-01T09:30:00.000Z",
+  invitePending: false,
   documents: [
     {
       id: "doc-1",
@@ -365,6 +366,100 @@ describe("OperatorDetail", () => {
       method: "POST",
       body: { decision: "VERIFIED" },
     });
+  });
+
+  it("marks an invited operator as pending and sends the invitation again with a key", async () => {
+    const invited = {
+      ...operator,
+      status: "DRAFT" as const,
+      submittedAt: null,
+      invitePending: true,
+    };
+    serve(
+      "OPS",
+      {
+        [`admin/operators/${ID}/resend-invite`]: () =>
+          Promise.resolve(ok(invited)),
+      },
+      () => Promise.resolve(ok(invited)),
+    );
+    const user = setup();
+
+    expect(await screen.findByText("Invited, pending")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Resend invite" }));
+    const dialog = screen.getByRole("dialog", {
+      name: "Send the invitation again?",
+    });
+    expect(dialog).toHaveTextContent("meera@skyline.example");
+    await user.click(
+      within(dialog).getByRole("button", { name: "Send invitation" }),
+    );
+
+    expect(
+      await screen.findByText("Invitation sent again"),
+    ).toBeInTheDocument();
+    const call = api.mock.calls.find(
+      ([path]) => path === `admin/operators/${ID}/resend-invite`,
+    )!;
+    expect(call[1]).toMatchObject({ method: "POST" });
+    expect(
+      (call[1] as { headers: Record<string, string> }).headers[
+        "Idempotency-Key"
+      ],
+    ).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it("says so when the invitation was accepted meanwhile", async () => {
+    const invited = {
+      ...operator,
+      status: "DRAFT" as const,
+      invitePending: true,
+    };
+    serve(
+      "SUPER_ADMIN",
+      {
+        [`admin/operators/${ID}/resend-invite`]: () =>
+          Promise.reject(new ApiError(409, "OPERATOR_INVITE_NOT_PENDING", "x")),
+      },
+      () => Promise.resolve(ok(invited)),
+    );
+    const user = setup();
+
+    await user.click(
+      await screen.findByRole("button", { name: "Resend invite" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Send invitation" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "the administrator has already accepted it",
+    );
+  });
+
+  it("does not offer finance to send the invitation again", async () => {
+    const invited = {
+      ...operator,
+      status: "DRAFT" as const,
+      invitePending: true,
+    };
+    serve("FINANCE_ADMIN", {}, () => Promise.resolve(ok(invited)));
+    setup();
+
+    expect(await screen.findByText("Invited, pending")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Resend invite" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows no invitation badge or action once nothing is pending", async () => {
+    serve("OPS");
+    setup();
+
+    expect(
+      await screen.findByRole("heading", { name: "Documents" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Invited, pending")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Resend invite" }),
+    ).not.toBeInTheDocument();
   });
 
   it("shows a way back when the operator does not exist", async () => {
