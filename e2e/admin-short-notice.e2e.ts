@@ -76,6 +76,16 @@ test("finance turns short-notice pricing off for a category, with a reason", asy
 }) => {
   const finance = await asStaff(browser, "finance");
   const posts: Record<string, unknown>[] = [];
+  // TODO-merge: the real API accepts type=SHORT_NOTICE once slot 7 is merged.
+  await finance.page.route(/\/admin\/pricing-rules\?.*SHORT_NOTICE/, (route) =>
+    route.request().method() === "OPTIONS"
+      ? route.fulfill({ status: 204, headers: cors(route) })
+      : route.fulfill({
+          status: 200,
+          headers: cors(route),
+          json: { data: [], meta: { requestId: "stub", total: 0 } },
+        }),
+  );
   await finance.page.route(/\/admin\/pricing-rules$/, async (route) => {
     const request = route.request();
     if (request.method() === "OPTIONS") {
