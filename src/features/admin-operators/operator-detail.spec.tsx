@@ -109,6 +109,7 @@ const pricing: Schemas["AdminOperatorPricingDto"] = {
     otherChargeMinor: null,
     otherChargeLabel: null,
     currency: "INR",
+    lastChangedByFlyvimanAt: null,
   },
   aircraft: [
     {
@@ -125,6 +126,7 @@ const pricing: Schemas["AdminOperatorPricingDto"] = {
       sectorRateMinor: null,
       fixedRoutes: [],
       currency: "INR",
+      lastChangedByFlyvimanAt: null,
     },
   ],
   aircraftTotal: 1,
@@ -170,7 +172,7 @@ describe("OperatorDetail", () => {
     ).toHaveAttribute("href", "/admin/operators");
   });
 
-  it("shows the operator's rates, read-only", async () => {
+  it("shows the operator's rates, read-only while the operator is not approved", async () => {
     serve("FINANCE_ADMIN");
     setup();
 
@@ -180,6 +182,27 @@ describe("OperatorDetail", () => {
     expect(within(section).getByText(/1,80,000 per hour/)).toBeInTheDocument();
     expect(within(section).getByText("includes GST")).toBeInTheDocument();
     expect(within(section).queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("lets finance change an approved operator's defaults and each aircraft's rates", async () => {
+    serve("FINANCE_ADMIN", {}, () =>
+      Promise.resolve(ok({ ...operator, status: "APPROVED" })),
+    );
+    setup();
+
+    const heading = await screen.findByRole("heading", { name: "Pricing" });
+    const section = heading.parentElement!;
+    expect(
+      await within(section).findByRole("button", { name: "Change defaults" }),
+    ).toBeInTheDocument();
+    expect(
+      within(section).getByRole("button", {
+        name: "Change the rates of VT-SKY",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(section).getByText(/You can change them on its behalf/),
+    ).toBeInTheDocument();
   });
 
   it("does not show operations the operator's rates (finance and super admin only)", async () => {

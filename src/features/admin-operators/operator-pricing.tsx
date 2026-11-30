@@ -1,7 +1,13 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { LoadError } from "@/components/shared/load-error";
+import { AircraftPricingForm } from "@/components/shared/operator-pricing/aircraft-pricing-form";
+import { LastChangedByFlyviman } from "@/components/shared/operator-pricing/flyviman-change";
+import { OperatorPricingEditor } from "@/components/shared/operator-pricing/operator-pricing-form";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -119,10 +125,19 @@ function inclusive(aircraft: AircraftRate): string {
 }
 
 /**
- * An operator's own pricing inputs, read-only (M10): what it charges, as it
- * set them. Flyviman's commission, tax and promotions are not here.
+ * An operator's own pricing inputs (M10): what it charges. Finance and super
+ * administrators (the only roles shown this panel) may change them on an
+ * approved operator's behalf, with a reason the operator is told (CR-3 F3).
+ * Flyviman's commission, tax and promotions are not here.
  */
-export function OperatorPricingPanel({ operatorId }: { operatorId: string }) {
+export function OperatorPricingPanel({
+  operatorId,
+  editable,
+}: {
+  operatorId: string;
+  /** The operator is approved: the API refuses changes otherwise. */
+  editable: boolean;
+}) {
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: queryKeys.adminOperatorPricing(operatorId),
     queryFn: () =>
@@ -146,10 +161,16 @@ export function OperatorPricingPanel({ operatorId }: { operatorId: string }) {
 
   return (
     <div className="mt-3 flex flex-col gap-6">
-      <p className="text-body-sm text-muted">
-        Set by the operator; read-only here. Amounts exclude tax and Flyviman’s
-        charges unless a rate says otherwise.
-      </p>
+      <div className="flex flex-col gap-1">
+        <p className="text-body-sm text-muted">
+          {editable
+            ? "Set by the operator. You can change them on its behalf with a reason, which the operator is told."
+            : "Set by the operator. They can be changed here only while the operator is approved."}{" "}
+          Amounts exclude tax and Flyviman’s charges unless a rate says
+          otherwise.
+        </p>
+        <LastChangedByFlyviman at={data.operator.lastChangedByFlyvimanAt} />
+      </div>
       <dl className="grid gap-x-6 gap-y-3 text-body-sm sm:grid-cols-2">
         {describeDefaults(data.operator).map((item) => (
           <div key={item.label} className="flex flex-col">
@@ -158,6 +179,11 @@ export function OperatorPricingPanel({ operatorId }: { operatorId: string }) {
           </div>
         ))}
       </dl>
+      {editable ? (
+        <div>
+          <ChangeDefaults operatorId={operatorId} defaults={data.operator} />
+        </div>
+      ) : null}
       {data.aircraft.length === 0 ? (
         <p className="text-body-sm text-muted">No aircraft yet.</p>
       ) : (
@@ -170,6 +196,11 @@ export function OperatorPricingPanel({ operatorId }: { operatorId: string }) {
                 <TableHeaderCell>Priced</TableHeaderCell>
                 <TableHeaderCell>Rate</TableHeaderCell>
                 <TableHeaderCell>Tax and commission</TableHeaderCell>
+                {editable ? (
+                  <TableHeaderCell>
+                    <span className="sr-only">Actions</span>
+                  </TableHeaderCell>
+                ) : null}
               </TableRow>
             </TableHead>
             <TableBody>
@@ -189,6 +220,14 @@ export function OperatorPricingPanel({ operatorId }: { operatorId: string }) {
                     {describeRate(aircraft)}
                   </TableCell>
                   <TableCell>{inclusive(aircraft)}</TableCell>
+                  {editable ? (
+                    <TableCell className="text-right">
+                      <ChangeAircraftRates
+                        operatorId={operatorId}
+                        aircraft={aircraft}
+                      />
+                    </TableCell>
+                  ) : null}
                 </TableRow>
               ))}
             </TableBody>
@@ -201,5 +240,98 @@ export function OperatorPricingPanel({ operatorId }: { operatorId: string }) {
         </div>
       )}
     </div>
+  );
+}
+
+/** The operator's defaults, changed in a dialog with a reason. */
+function ChangeDefaults({
+  operatorId,
+  defaults,
+}: {
+  operatorId: string;
+  defaults: Defaults;
+}) {
+  const [open, setOpen] = useState(false);
+  const queryClient = useQueryClient();
+  // The operator's status decides whether its rates can be changed here.
+  const refresh = () =>
+    void queryClient.invalidateQueries({
+      queryKey: queryKeys.adminOperator(operatorId),
+    });
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="secondary">Change defaults</Button>
+      </DialogTrigger>
+      <DialogContent
+        title="Change the operator’s defaults"
+        description="A new version takes effect at once for new estimates. The operator’s administrators are told the date and your reason, not the amounts."
+        className="max-h-[90vh] overflow-y-auto sm:max-w-2xl"
+      >
+        {open ? (
+          <OperatorPricingEditor
+            initial={defaults}
+            endpoint={`admin/operators/${encodeURIComponent(operatorId)}/pricing`}
+            queryKey={queryKeys.adminOperatorPricing(operatorId)}
+            reasonRequired
+            onSaved={() => setOpen(false)}
+            onStale={refresh}
+          />
+        ) : null}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** One aircraft's rates, changed in a dialog with a reason. */
+function ChangeAircraftRates({
+  operatorId,
+  aircraft,
+}: {
+  operatorId: string;
+  aircraft: AircraftRate;
+}) {
+  const [open, setOpen] = useState(false);
+  const queryClient = useQueryClient();
+  // The operator's status decides whether its rates can be changed here.
+  const refresh = () =>
+    void queryClient.invalidateQueries({
+      queryKey: queryKeys.adminOperator(operatorId),
+    });
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button
+          variant="secondary"
+          aria-label={`Change the rates of ${aircraft.registration}`}
+        >
+          Change rates
+        </Button>
+      </DialogTrigger>
+      <DialogContent
+        title={`Change the rates of ${aircraft.registration}`}
+        description="A new version takes effect at once for new estimates. The operator’s administrators are told the date and your reason, not the amounts."
+        className="max-h-[90vh] overflow-y-auto sm:max-w-2xl"
+      >
+        {open ? (
+          <AircraftPricingForm
+            endpoint={`admin/operators/${encodeURIComponent(operatorId)}/aircraft/${encodeURIComponent(aircraft.aircraftId)}/pricing`}
+            queryKey={queryKeys.adminAircraftPricing(
+              operatorId,
+              aircraft.aircraftId,
+            )}
+            reasonRequired
+            model={aircraft.pricingModel}
+            onSaved={() => {
+              setOpen(false);
+              void queryClient.invalidateQueries({
+                queryKey: queryKeys.adminOperatorPricing(operatorId),
+              });
+            }}
+            onStale={refresh}
+          />
+        ) : null}
+      </DialogContent>
+    </Dialog>
   );
 }

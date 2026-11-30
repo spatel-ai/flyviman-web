@@ -20,7 +20,7 @@ import { apiFetch } from "@/lib/api/client";
 import { applyApiError } from "@/lib/api/messages";
 import type { Schemas } from "@/lib/api/types";
 import { CATEGORIES, wingFor } from "./categories";
-import { PRICING_MODELS } from "./pricing-schema";
+import { PRICING_MODELS } from "@/components/shared/operator-pricing/aircraft-pricing-schema";
 
 type Aircraft = Schemas["AircraftResponseDto"];
 

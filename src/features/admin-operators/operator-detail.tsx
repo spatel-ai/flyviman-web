@@ -150,7 +150,10 @@ export function OperatorDetail({ id }: { id: string }) {
         {canReadRates(role) ? (
           <Card variant="raised">
             <h2 className="text-title">Pricing</h2>
-            <OperatorPricingPanel operatorId={operator.id} />
+            <OperatorPricingPanel
+              operatorId={operator.id}
+              editable={operator.status === "APPROVED"}
+            />
           </Card>
         ) : null}
       </div>
