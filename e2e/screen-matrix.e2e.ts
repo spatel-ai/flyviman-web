@@ -64,6 +64,13 @@ test.describe("screen matrix", () => {
           }, scheme);
           await page.emulateMedia({ reducedMotion: "reduce" });
           await page.goto(pg.path);
+          if (pg.name === "home") {
+            // The announcement and offers change by hand: out of the home shot.
+            await page.addStyleTag({
+              content:
+                '[data-testid="home-banner"], [data-testid="offer-strip"] { display: none !important; }',
+            });
+          }
           await settle(page);
           const options = {
             animations: "disabled",
