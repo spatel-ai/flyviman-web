@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CancellationTerms } from "@/features/admin-cancellation-terms/cancellation-terms-form";
+import { ShortNoticeRules } from "@/features/admin-pricing/short-notice-rules";
 import {
   ManagedByFinance,
   RulesList,
@@ -33,6 +34,7 @@ async function RulesForRole() {
     session?.role === "SUPER_ADMIN" ? (
     <>
       <RulesList />
+      <ShortNoticeRules />
       <CancellationTerms />
     </>
   ) : (

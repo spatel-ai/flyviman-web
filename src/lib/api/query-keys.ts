@@ -92,6 +92,10 @@ export const queryKeys = {
   operatorStaff: ["operator", "staff"] as const,
   operatorPricing: ["operator", "pricing"] as const,
   operatorRestrictions: ["operator", "restrictions"] as const,
+  /** CR-4 short-notice curves (TODO-merge: none needs the generated types). */
+  operatorShortNotice: ["operator", "pricing", "short-notice"] as const,
+  aircraftShortNotice: (id: string) =>
+    ["operator", "aircraft", id, "pricing", "short-notice"] as const,
   aircraftPricing: (id: string) =>
     ["operator", "aircraft", id, "pricing"] as const,
   /** Prefix of every pricing rule key (rules and matching limits share it). */
@@ -116,6 +120,18 @@ export const queryKeys = {
       "pricing",
       "aircraft",
       aircraftId,
+    ] as const,
+  adminOperatorShortNotice: (id: string) =>
+    ["admin", "operators", id, "pricing", "short-notice"] as const,
+  adminAircraftShortNotice: (operatorId: string, aircraftId: string) =>
+    [
+      "admin",
+      "operators",
+      operatorId,
+      "pricing",
+      "aircraft",
+      aircraftId,
+      "short-notice",
     ] as const,
   adminPriceCalculations: (filter: object) =>
     ["admin", "price-calculations", "list", filter] as const,

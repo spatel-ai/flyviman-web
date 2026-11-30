@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { CancellationTerms } from "@/components/shared/cancellation-terms";
 import { FormAlert } from "@/components/shared/form-alert";
+import { PriceLabel } from "@/components/shared/price-label";
 import { Button } from "@/components/ui/button";
 import { DialogClose, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -42,7 +43,13 @@ export function QuoteForm({
   onSent,
   onFailed,
 }: {
-  request: Pick<Detail, "reference" | "quotes" | "cancellationTerms" | "legs">;
+  request: Pick<Detail, "reference" | "quotes" | "cancellationTerms" | "legs"> &
+    // TODO-merge: both come from the CR-4 API (BRIEF-cr4.md); use the
+    // generated Detail fields once the types are regenerated.
+    {
+      suggestedOperatorPriceMinor?: number | null;
+      shortNoticeFactor?: number | null;
+    };
   onSent: () => Promise<void>;
   /** Called with a failure the form cannot show under a field; returns true when it handled it (a conflict). */
   onFailed: (error: unknown) => boolean;
@@ -84,6 +91,22 @@ export function QuoteForm({
       className="flex flex-col gap-4"
     >
       <FormAlert message={formError} />
+      {request.suggestedOperatorPriceMinor != null ? (
+        <div className="flex flex-col gap-1" data-testid="quote-suggestion">
+          <p className="text-body-sm font-medium">
+            Suggested price
+            {request.shortNoticeFactor != null && request.shortNoticeFactor > 1
+              ? ` (includes short-notice ×${request.shortNoticeFactor})`
+              : ""}
+          </p>
+          <PriceLabel
+            amountMinor={request.suggestedOperatorPriceMinor}
+            currency="INR"
+            priceType="ESTIMATE"
+            note="A suggestion from your rates. The price you type below is final."
+          />
+        </div>
+      ) : null}
       <Input
         label="Your price (₹)"
         inputMode="decimal"

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { LoadError } from "@/components/shared/load-error";
 import { AircraftPricingForm } from "@/components/shared/operator-pricing/aircraft-pricing-form";
 import { LastChangedByFlyviman } from "@/components/shared/operator-pricing/flyviman-change";
+import { ShortNoticeCard } from "@/components/shared/operator-pricing/short-notice-editor";
 import { OperatorPricingEditor } from "@/components/shared/operator-pricing/operator-pricing-form";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
@@ -138,6 +139,7 @@ export function OperatorPricingPanel({
   /** The operator is approved: the API refuses changes otherwise. */
   editable: boolean;
 }) {
+  const queryClient = useQueryClient();
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: queryKeys.adminOperatorPricing(operatorId),
     queryFn: () =>
@@ -184,6 +186,24 @@ export function OperatorPricingPanel({
           <ChangeDefaults operatorId={operatorId} defaults={data.operator} />
         </div>
       ) : null}
+      <ShortNoticeCard
+        endpoint={`admin/operators/${encodeURIComponent(operatorId)}/pricing/short-notice`}
+        queryKey={queryKeys.adminOperatorShortNotice(operatorId)}
+        reasonRequired
+        readOnly={!editable}
+        who="operator"
+        title="Short-notice pricing (fleet)"
+        description={
+          editable
+            ? "The operator's fleet curve. You can change it on its behalf with a reason, which the operator is told."
+            : "The operator's fleet curve. It can be changed here only while the operator is approved."
+        }
+        onStale={() =>
+          void queryClient.invalidateQueries({
+            queryKey: queryKeys.adminOperator(operatorId),
+          })
+        }
+      />
       {data.aircraft.length === 0 ? (
         <p className="text-body-sm text-muted">No aircraft yet.</p>
       ) : (
@@ -196,6 +216,7 @@ export function OperatorPricingPanel({
                 <TableHeaderCell>Priced</TableHeaderCell>
                 <TableHeaderCell>Rate</TableHeaderCell>
                 <TableHeaderCell>Tax and commission</TableHeaderCell>
+                <TableHeaderCell>Short-notice</TableHeaderCell>
                 {editable ? (
                   <TableHeaderCell>
                     <span className="sr-only">Actions</span>
@@ -220,6 +241,13 @@ export function OperatorPricingPanel({
                     {describeRate(aircraft)}
                   </TableCell>
                   <TableCell>{inclusive(aircraft)}</TableCell>
+                  <TableCell>
+                    <AircraftShortNotice
+                      operatorId={operatorId}
+                      aircraft={aircraft}
+                      editable={editable}
+                    />
+                  </TableCell>
                   {editable ? (
                     <TableCell className="text-right">
                       <ChangeAircraftRates
@@ -329,6 +357,59 @@ function ChangeAircraftRates({
               });
             }}
             onStale={refresh}
+          />
+        ) : null}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** One aircraft's short-notice curve, in a dialog; changed with a reason. */
+function AircraftShortNotice({
+  operatorId,
+  aircraft,
+  editable,
+}: {
+  operatorId: string;
+  aircraft: AircraftRate;
+  editable: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const queryClient = useQueryClient();
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button
+          variant="secondary"
+          aria-label={`${editable ? "Change" : "View"} the short-notice pricing of ${aircraft.registration}`}
+        >
+          {editable ? "Change" : "View"}
+        </Button>
+      </DialogTrigger>
+      <DialogContent
+        title={`Short-notice pricing of ${aircraft.registration}`}
+        description="A new version takes effect at once for new estimates. The operator's administrators are told the date and your reason, not the amounts."
+        className="max-h-[90vh] overflow-y-auto sm:max-w-2xl"
+      >
+        {open ? (
+          <ShortNoticeCard
+            endpoint={`admin/operators/${encodeURIComponent(operatorId)}/aircraft/${encodeURIComponent(aircraft.aircraftId)}/pricing/short-notice`}
+            queryKey={queryKeys.adminAircraftShortNotice(
+              operatorId,
+              aircraft.aircraftId,
+            )}
+            reasonRequired
+            readOnly={!editable}
+            level="aircraft"
+            who="operator"
+            description="The aircraft's own curve. Without one, it follows the operator's fleet curve."
+            title={`${aircraft.registration}`}
+            onSaved={() => setOpen(false)}
+            onStale={() =>
+              void queryClient.invalidateQueries({
+                queryKey: queryKeys.adminOperator(operatorId),
+              })
+            }
           />
         ) : null}
       </DialogContent>

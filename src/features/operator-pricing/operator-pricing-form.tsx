@@ -1,4 +1,5 @@
 import { OperatorPricingForm as SharedOperatorPricingForm } from "@/components/shared/operator-pricing/operator-pricing-form";
+import { ShortNoticeCard } from "@/components/shared/operator-pricing/short-notice-editor";
 import { queryKeys } from "@/lib/api/query-keys";
 
 /**
@@ -13,11 +14,21 @@ export function OperatorPricingForm({
   suspended: boolean;
 }) {
   return (
-    <SharedOperatorPricingForm
-      endpoint="operator/pricing"
-      queryKey={queryKeys.operatorPricing}
-      reasonRequired={false}
-      suspended={suspended}
-    />
+    <>
+      <SharedOperatorPricingForm
+        endpoint="operator/pricing"
+        queryKey={queryKeys.operatorPricing}
+        reasonRequired={false}
+        suspended={suspended}
+      />
+      <div className="mt-6 max-w-reading">
+        <ShortNoticeCard
+          endpoint="operator/pricing/short-notice"
+          queryKey={queryKeys.operatorShortNotice}
+          reasonRequired={false}
+          readOnly={suspended}
+        />
+      </div>
+    </>
   );
 }
