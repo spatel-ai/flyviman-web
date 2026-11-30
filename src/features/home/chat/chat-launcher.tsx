@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { apiFetch } from "@/lib/api/client";
 import type { Schemas } from "@/lib/api/types";
+import { HERO } from "@/features/home/hero-config";
 import { siteSettings } from "@/lib/site-settings";
 import { cn } from "@/lib/utils";
 
@@ -69,25 +70,34 @@ function ActionChip({ action }: { action: Action }) {
 }
 
 /**
- * True once the hero film has left the screen. Below md the launcher waits
- * for it, so it never sits on the film (owner, 2026-11-30). With no hero on
- * the page there is nothing to wait for.
+ * Whether the launcher shows. On a phone (the hero's own test, a turned phone
+ * included) it waits until the hero has left the screen, so it never sits on
+ * the film or the search card (owner, 2026-11-30); elsewhere it is always
+ * there. With no hero on the page there is nothing to wait for.
  */
-function usePastHero(): boolean {
-  const [past, setPast] = useState(false);
+function useLauncherShown(): boolean {
+  const [shown, setShown] = useState(false);
   useEffect(() => {
+    const phone = window.matchMedia(HERO.film.screens.phone);
     const track = document.querySelector(".hero-track");
-    if (!track) {
-      const frame = requestAnimationFrame(() => setPast(true));
-      return () => cancelAnimationFrame(frame);
-    }
-    const observer = new IntersectionObserver(([entry]) =>
-      setPast(!entry.isIntersecting),
-    );
-    observer.observe(track);
-    return () => observer.disconnect();
+    let pastHero = !track;
+    const update = () => setShown(!phone.matches || pastHero);
+    const frame = requestAnimationFrame(update);
+    phone.addEventListener("change", update);
+    const observer = track
+      ? new IntersectionObserver(([entry]) => {
+          pastHero = !entry.isIntersecting;
+          update();
+        })
+      : null;
+    if (track) observer?.observe(track);
+    return () => {
+      cancelAnimationFrame(frame);
+      phone.removeEventListener("change", update);
+      observer?.disconnect();
+    };
   }, []);
-  return past;
+  return shown;
 }
 
 /**
@@ -96,7 +106,7 @@ function usePastHero(): boolean {
  * shows an amount: the API refuses any reply that has one.
  */
 export function ChatLauncher() {
-  const pastHero = usePastHero();
+  const shown = useLauncherShown();
   const [open, setOpen] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState("");
@@ -159,7 +169,7 @@ export function ChatLauncher() {
             "fixed right-4 bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom)+1rem)] z-30 md:right-6 md:bottom-6",
             "items-center gap-2 rounded-pill bg-accent-fill px-5 py-3 text-body-sm font-medium text-accent-foreground shadow-lg",
             "transition-colors duration-150 ease-standard hover:bg-accent-fill-hover",
-            pastHero ? "flex" : "hidden md:flex",
+            shown ? "flex" : "hidden",
           )}
         >
           <MessageCircle aria-hidden="true" className="size-5" />

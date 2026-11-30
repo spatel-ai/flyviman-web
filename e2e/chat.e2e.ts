@@ -103,3 +103,24 @@ test.describe("phone", () => {
     await expect(launcher).toBeHidden();
   });
 });
+
+test.describe("turned phone", () => {
+  test.skip(({ isMobile }) => isMobile, "sized explicitly below");
+  test.use({ viewport: { width: 852, height: 393 } });
+
+  test("is hidden over the hero and the search card, appears after them", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const launcher = page.getByTestId("chat-launcher");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(launcher).toBeHidden();
+
+    await page.evaluate(() =>
+      window.scrollTo({ top: document.documentElement.scrollHeight }),
+    );
+    await expect(launcher).toBeVisible();
+    // Past the hero: nothing of the search card is on screen under it.
+    await expect(page.locator(".hero-track")).not.toBeInViewport();
+  });
+});
