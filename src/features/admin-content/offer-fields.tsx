@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { messageFor } from "@/lib/api/messages";
 import type { Schemas } from "@/lib/api/types";
+import { useMe } from "@/lib/api/use-me";
 import { uploadFile } from "@/lib/uploads";
 import { fromLocalParts, looksInternal, toLocalParts } from "./offer-schedule";
 
@@ -19,6 +20,9 @@ export function useOfferFields(item?: Item) {
   const [ctaLabel, setCtaLabel] = useState(item?.ctaLabel ?? "");
   const [ctaPath, setCtaPath] = useState(item?.ctaPath ?? "");
   const [promoCode, setPromoCode] = useState(item?.promoCode ?? "");
+  // Only a super administrator links a promotion; the API refuses the field
+  // from anyone else, so it is neither shown nor sent.
+  const canLinkPromo = useMe().data?.role === "SUPER_ADMIN";
   const [startDate, setStartDate] = useState(start.date);
   const [startTime, setStartTime] = useState(start.time);
   const [endDate, setEndDate] = useState(end.date);
@@ -73,7 +77,7 @@ export function useOfferFields(item?: Item) {
       ...(imageFileId ? { imageFileId } : {}),
       ctaLabel: ctaLabel.trim() || null,
       ctaPath: ctaPath.trim() || null,
-      promoCode: promoCode.trim() || null,
+      ...(canLinkPromo ? { promoCode: promoCode.trim() || null } : {}),
       startsAt: fromLocalParts(startDate, startTime),
       endsAt: fromLocalParts(endDate, endTime),
     };
@@ -112,13 +116,15 @@ export function useOfferFields(item?: Item) {
           onChange={(event) => setCtaPath(event.target.value)}
         />
       </div>
-      <Input
-        label="Promotion code"
-        hint="Optional. An existing code; the offer hides when it ends."
-        value={promoCode}
-        maxLength={40}
-        onChange={(event) => setPromoCode(event.target.value)}
-      />
+      {canLinkPromo ? (
+        <Input
+          label="Promotion code"
+          hint="Optional. A code running now; the offer hides when it ends."
+          value={promoCode}
+          maxLength={40}
+          onChange={(event) => setPromoCode(event.target.value)}
+        />
+      ) : null}
       <div className="grid grid-cols-2 gap-3">
         <Input
           label="Shows from"

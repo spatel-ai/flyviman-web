@@ -4,16 +4,13 @@ import { buttonClasses } from "@/components/ui/button-classes";
 import { env } from "@/lib/env";
 import { formatDay } from "@/lib/format/date";
 import { getPublicContent } from "@/lib/public-content";
+import { isInternal } from "./offer-link";
 
 /** The API serves offer pictures; the browser reaches it at its public origin. */
 function imageSrc(path: string): string {
   const base = env.NEXT_PUBLIC_API_URL;
   return /^https?:\/\//.test(base) ? `${new URL(base).origin}${path}` : path;
 }
-
-/** Only a page on this site: the API already checks, and so do we. */
-const isInternal = (path: string) =>
-  path.startsWith("/") && !path.startsWith("//");
 
 /**
  * Current offers: a picture, a title, one line, an optional promotion code

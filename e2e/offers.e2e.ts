@@ -105,3 +105,20 @@ test("an offer does not scroll the page sideways on a phone", async ({
     await removeOffers(context, [title]);
   }
 });
+
+test("only a super administrator sees the promotion code field", async ({
+  page,
+}) => {
+  await signIn(page, "ops", "/admin/content?tab=offers");
+  await page.getByRole("button", { name: "Add offer" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("Button label")).toBeVisible();
+  await expect(dialog.getByLabel("Promotion code")).toHaveCount(0);
+
+  await page.context().clearCookies();
+  await signIn(page, "superAdmin", "/admin/content?tab=offers");
+  await page.getByRole("button", { name: "Add offer" }).click();
+  await expect(
+    page.getByRole("dialog").getByLabel("Promotion code"),
+  ).toBeVisible();
+});
