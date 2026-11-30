@@ -102,9 +102,9 @@ export function SearchWidget({
       category: initial.category ?? "ANY",
     },
   });
-  const [originId, destinationId, passengerCount, category, kind] = useWatch({
+  const [kind] = useWatch({
     control,
-    name: ["originId", "destinationId", "passengerCount", "category", "kind"],
+    name: ["kind"],
   });
 
   function chooseService(next: Service) {
@@ -285,14 +285,6 @@ export function SearchWidget({
                         onDateChange={field.onChange}
                         onTimeChange={timeField.onChange}
                         error={errors.date?.message}
-                        route={{
-                          kind,
-                          originId,
-                          destinationId,
-                          passengerCount: Number(passengerCount),
-                          aircraftCategory:
-                            category !== "ANY" ? category : undefined,
-                        }}
                       />
                     )}
                   />
