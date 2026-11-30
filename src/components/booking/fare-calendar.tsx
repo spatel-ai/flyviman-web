@@ -1,14 +1,8 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { SEARCH_LANDING } from "@/content/search";
-import { apiFetch } from "@/lib/api/client";
-import { ApiError } from "@/lib/api/errors";
-import { queryKeys } from "@/lib/api/query-keys";
-import type { Schemas } from "@/lib/api/types";
 import {
   addMonths,
   formatCalendarDay,
@@ -18,11 +12,8 @@ import {
 } from "@/lib/format/zoned";
 import { cn } from "@/lib/utils";
 import { FieldTile } from "./field-tile";
-import { calendarDayState, shortRupees } from "./format";
 import { ResponsivePicker, useIsDesktop } from "./responsive-picker";
 import { useToday } from "./use-today";
-
-type Calendar = Schemas["FareCalendarResponseDto"];
 
 const WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 /** Hourly departures offered in the picker, India time. */
@@ -31,59 +22,32 @@ export const DEPARTURE_TIMES = Array.from(
   (_, index) => `${String(index + 6).padStart(2, "0")}:00`,
 );
 
-/** What the calendar needs to price days; prices only once a route is set. */
-export interface CalendarRoute {
-  kind: "charter" | "helicopter";
-  originId: string;
-  destinationId: string;
-  passengerCount: number;
-  aircraftCategory?: string;
-}
-
-function readyRoute(route: CalendarRoute | undefined): route is CalendarRoute {
-  return (
-    route !== undefined &&
-    Boolean(route.originId && route.destinationId) &&
-    route.originId !== route.destinationId &&
-    route.passengerCount >= 1 &&
-    route.passengerCount <= 50
-  );
-}
-
 /**
- * The departure date and time. Once From and To are chosen, each day shows
- * the lowest estimate that day ("from ₹4.2L"), days with no aircraft are
- * greyed and the month's cheapest day is marked. Figures are estimates
- * (business rule 1), said in the legend.
+ * The departure date and time. Dates only: customers see no prices here, the
+ * results carry them, labelled.
  */
 export function FareCalendar({
   date,
   time,
   onDateChange,
   onTimeChange,
-  route,
   error,
   label = "Departure",
   minDate,
-  roundTrip = false,
   dateOnly = false,
 }: {
   date: string;
   time: string;
   onDateChange: (date: string) => void;
   onTimeChange: (time: string) => void;
-  /** Without a route the days carry no estimates (the return picker). */
-  route?: CalendarRoute;
   error?: string;
   /** The tile's label; the return picker says "Return". */
   label?: string;
   /** Days before this one cannot be picked (the return is not before the departure). */
   minDate?: string;
-  /** A round-trip search: the day figures are one-way, and say so. */
-  roundTrip?: boolean;
   /**
    * A day, not a time (scheduled flights, where the airline sets the hour):
-   * no time grid, and no day figures unless a `route` is given.
+   * no time grid.
    */
   dateOnly?: boolean;
 }) {
@@ -100,62 +64,7 @@ export function FareCalendar({
       ? [first, addMonths(first, 1)]
       : [first]
     : [];
-  const ready = readyRoute(route);
   const returning = label === "Return";
-
-  const queryClient = useQueryClient();
-  const category =
-    route?.kind === "helicopter" ? "HELICOPTER" : "PRIVATE_CHARTER";
-  // A switched-off category is a final answer: once one month said so, no
-  // other month is asked (days stay selectable, without estimates).
-  const disabledKey = queryKeys.fareCalendarDisabled(category);
-  const { data: categoryOff } = useQuery({
-    queryKey: disabledKey,
-    queryFn: () => true,
-    enabled: false,
-    staleTime: Infinity,
-  });
-
-  const monthQuery = (month: string | undefined, after: boolean) => {
-    const params = {
-      category,
-      originId: route?.originId ?? "",
-      destinationId: route?.destinationId ?? "",
-      month: (month ?? "").slice(0, 7),
-      passengerCount: route?.passengerCount ?? 0,
-      ...(route?.kind === "charter" && route.aircraftCategory
-        ? { aircraftCategory: route.aircraftCategory }
-        : {}),
-    };
-    return {
-      queryKey: queryKeys.fareCalendar(params),
-      queryFn: async () => {
-        try {
-          return await apiFetch<Calendar>("search/calendar", { query: params });
-        } catch (error) {
-          if (error instanceof ApiError && error.code === "CATEGORY_DISABLED")
-            queryClient.setQueryData(disabledKey, true);
-          throw error;
-        }
-      },
-      // The second month waits for the first, so a refusal stops it.
-      enabled:
-        open &&
-        ready &&
-        Boolean(today) &&
-        Boolean(month) &&
-        !categoryOff &&
-        after,
-      // A refused month is not retried: it would only spend the rate limit.
-      retry: false,
-      staleTime: 5 * 60_000,
-    };
-  };
-  const firstCalendar = useQuery(monthQuery(months[0], true));
-  const secondCalendar = useQuery(
-    monthQuery(months[1], firstCalendar.isSuccess || firstCalendar.isError),
-  );
-  const calendars = [firstCalendar, secondCalendar];
 
   return (
     <ResponsivePicker
@@ -204,17 +113,13 @@ export function FareCalendar({
               ? "Choose when you fly back."
               : dateOnly
                 ? "Choose your travel day."
-                : ready
-                  ? roundTrip
-                    ? SEARCH_LANDING.calendarLegendRoundTrip
-                    : SEARCH_LANDING.calendarLegend
-                  : "Choose From and To to see estimates for each day."}
+                : "Choose your departure date, then a time."}
           </p>
           <Button
             variant="ghost"
             size="sm"
             aria-label="Next month"
-            // The calendar answers this month and the next twelve.
+            // Bookable this month and the next twelve.
             disabled={
               !today ||
               !first ||
@@ -228,15 +133,7 @@ export function FareCalendar({
         </div>
 
         <div className="grid gap-6 md:grid-cols-2">
-          {months.map((month, monthIndex) => {
-            const answer = calendars[monthIndex]?.data?.data;
-            const fares = new Map(
-              (answer?.days ?? []).map((day) => [day.date, day]),
-            );
-            const prices = (answer?.days ?? []).flatMap((day) =>
-              day.lowest ? [day.lowest.amountMinor] : [],
-            );
-            const cheapest = prices.length > 0 ? Math.min(...prices) : null;
+          {months.map((month) => {
             return (
               <div key={month} className="flex min-w-0 flex-col gap-2">
                 <p className="text-title">{formatMonth(month)}</p>
@@ -258,50 +155,23 @@ export function FareCalendar({
                     if (day.slice(0, 7) !== month.slice(0, 7)) {
                       return <span key={day} aria-hidden="true" />;
                     }
-                    const fare = fares.get(day);
-                    const state = calendarDayState({
-                      date: day,
-                      today,
-                      loaded: ready && Boolean(answer),
-                      fare: fare
-                        ? {
-                            availableCount: fare.availableCount,
-                            lowestMinor: fare.lowest?.amountMinor ?? null,
-                          }
-                        : undefined,
-                      cheapestMinor: cheapest,
-                    });
                     const selected = day === date;
                     const before =
-                      state === "past" || Boolean(minDate && day < minDate);
-                    const price = fare?.lowest
-                      ? shortRupees(fare.lowest.amountMinor)
-                      : null;
-                    const spoken =
-                      state === "none"
-                        ? "no aircraft"
-                        : price
-                          ? `${roundTrip ? "one-way " : ""}estimate from ${price}${state === "cheapest" ? ", cheapest day" : ""}`
-                          : "";
+                      day < today || Boolean(minDate && day < minDate);
                     return (
                       <button
                         key={day}
                         type="button"
                         disabled={before}
                         aria-pressed={selected}
-                        aria-label={[formatCalendarDay(day), spoken]
-                          .filter(Boolean)
-                          .join(", ")}
+                        aria-label={formatCalendarDay(day)}
                         onClick={() => onDateChange(day)}
                         className={cn(
                           "flex h-11 w-full flex-col items-center justify-center rounded-sm text-body-sm tabular-nums",
                           "transition-colors duration-150 ease-standard outline-none focus-visible:ring-2 focus-visible:ring-accent",
-                          before && "cursor-not-allowed text-subtle",
-                          state === "none" && "text-subtle hover:bg-surface",
-                          (state === "available" || state === "unknown") &&
-                            "hover:bg-surface",
-                          state === "cheapest" &&
-                            "bg-success/10 hover:bg-success/20",
+                          before
+                            ? "cursor-not-allowed text-subtle"
+                            : "hover:bg-surface",
                           selected &&
                             "bg-accent-fill text-accent-foreground hover:bg-accent-fill",
                         )}
@@ -309,20 +179,6 @@ export function FareCalendar({
                         <span className="font-medium">
                           {Number(day.slice(8))}
                         </span>
-                        {price ? (
-                          <span
-                            className={cn(
-                              "text-micro",
-                              selected
-                                ? "text-accent-foreground"
-                                : state === "cheapest"
-                                  ? "text-success"
-                                  : "text-muted",
-                            )}
-                          >
-                            {price}
-                          </span>
-                        ) : null}
                       </button>
                     );
                   })}

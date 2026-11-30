@@ -122,25 +122,9 @@ export function SearchWidget({
       returnTime: initial.returnTime ?? "18:00",
     },
   });
-  const [
-    originId,
-    destinationId,
-    passengerCount,
-    category,
-    kind,
-    tripType,
-    departDate,
-  ] = useWatch({
+  const [kind, tripType, departDate] = useWatch({
     control,
-    name: [
-      "originId",
-      "destinationId",
-      "passengerCount",
-      "category",
-      "kind",
-      "tripType",
-      "date",
-    ],
+    name: ["kind", "tripType", "date"],
   });
   const roundTrip = tripType === "ROUND_TRIP";
 
@@ -322,15 +306,6 @@ export function SearchWidget({
                         }}
                         onTimeChange={timeField.onChange}
                         error={errors.date?.message}
-                        roundTrip={roundTrip}
-                        route={{
-                          kind,
-                          originId,
-                          destinationId,
-                          passengerCount: Number(passengerCount),
-                          aircraftCategory:
-                            category !== "ANY" ? category : undefined,
-                        }}
                       />
                     )}
                   />
