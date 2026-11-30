@@ -252,6 +252,12 @@ function ChangeDefaults({
   defaults: Defaults;
 }) {
   const [open, setOpen] = useState(false);
+  const queryClient = useQueryClient();
+  // The operator's status decides whether its rates can be changed here.
+  const refresh = () =>
+    void queryClient.invalidateQueries({
+      queryKey: queryKeys.adminOperator(operatorId),
+    });
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
@@ -269,6 +275,7 @@ function ChangeDefaults({
             queryKey={queryKeys.adminOperatorPricing(operatorId)}
             reasonRequired
             onSaved={() => setOpen(false)}
+            onStale={refresh}
           />
         ) : null}
       </DialogContent>
@@ -286,6 +293,11 @@ function ChangeAircraftRates({
 }) {
   const [open, setOpen] = useState(false);
   const queryClient = useQueryClient();
+  // The operator's status decides whether its rates can be changed here.
+  const refresh = () =>
+    void queryClient.invalidateQueries({
+      queryKey: queryKeys.adminOperator(operatorId),
+    });
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
@@ -316,6 +328,7 @@ function ChangeAircraftRates({
                 queryKey: queryKeys.adminOperatorPricing(operatorId),
               });
             }}
+            onStale={refresh}
           />
         ) : null}
       </DialogContent>

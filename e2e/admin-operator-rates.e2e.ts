@@ -1,6 +1,11 @@
 import { expect, test } from "@playwright/test";
 import { API_URL, expectNoSidewaysScroll } from "./support/api";
-import { approvedAircraft, asStaff, csrf } from "./support/operators";
+import {
+  approvedAircraft,
+  approvedOperator,
+  asStaff,
+  csrf,
+} from "./support/operators";
 
 /**
  * Finance changes an approved operator's rates on its behalf, with a
@@ -79,4 +84,45 @@ test("finance changes an aircraft's rate with a reason; the operator sees it and
   await expect(item).toContainText(registration);
   await expect(item).toContainText("Rates agreed with the operator by email");
   await expect(item).not.toContainText("3,60,000");
+});
+
+test("finance changes an operator's defaults with a reason; the operator's pricing page says so", async ({
+  page,
+  browser,
+}) => {
+  test.slow();
+  await approvedOperator(page, browser);
+  const operatorId = (
+    await (await page.request.get(`${API_URL}operator/me`)).json()
+  ).data.operatorId as string;
+
+  const finance = await asStaff(browser, "finance");
+  await finance.page.goto(`/admin/operators/${operatorId}`);
+  const section = finance.page
+    .getByRole("heading", { name: "Pricing", exact: true })
+    .locator("..");
+  await section.getByRole("button", { name: "Change defaults" }).click();
+  const dialog = finance.page.getByRole("dialog", {
+    name: "Change the operator’s defaults",
+  });
+  await dialog
+    .getByRole("textbox", { name: "Landing charge (₹)" })
+    .fill("15,000");
+  await dialog
+    .getByRole("textbox", { name: "Reason for the change" })
+    .fill("Landing charge agreed with the operator");
+  await dialog.getByRole("button", { name: "Save pricing" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(section.getByText(/15,000/)).toBeVisible();
+  await expect(
+    section.getByText(/^Last changed by Flyviman on /),
+  ).toBeVisible();
+  await finance.context.close();
+
+  await page.goto("/operator/pricing");
+  const main = page.getByRole("main");
+  await expect(main.getByText(/^Last changed by Flyviman on /)).toBeVisible();
+  await expect(
+    main.getByRole("textbox", { name: "Landing charge (₹)" }),
+  ).toHaveValue("15000");
 });

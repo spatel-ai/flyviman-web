@@ -35,6 +35,7 @@ import {
   LastChangedByFlyviman,
   ReasonField,
   reasonProblem,
+  reasonRefusal,
   staleAdminChange,
 } from "./flyviman-change";
 
@@ -51,6 +52,8 @@ interface AircraftPricingFormProps {
   model: PricingModel;
   /** Called after a save, for example to close the dialog holding it. */
   onSaved?: () => void;
+  /** Called when Flyviman's change is refused because the screen is out of date. */
+  onStale?: () => void;
 }
 
 /**
@@ -92,6 +95,7 @@ function Editor({
   reasonRequired,
   model,
   onSaved,
+  onStale,
   initial,
 }: AircraftPricingFormProps & { initial: Pricing }) {
   const queryClient = useQueryClient();
@@ -138,8 +142,16 @@ function Editor({
       onSaved?.();
     },
     onError: (error) => {
+      const refused = reasonRequired ? reasonRefusal(error) : null;
+      if (refused) {
+        setReasonError(refused);
+        return;
+      }
       const stale = reasonRequired ? staleAdminChange(error) : null;
-      if (stale) void queryClient.invalidateQueries({ queryKey });
+      if (stale) {
+        void queryClient.invalidateQueries({ queryKey });
+        onStale?.();
+      }
       setFormError(
         stale ??
           applyApiError(error, setError, FIELDS, AIRCRAFT_PRICING_ALIASES),

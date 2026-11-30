@@ -67,3 +67,16 @@ export function staleAdminChange(error: unknown): string | null {
   }
   return null;
 }
+
+/**
+ * The message for a reason the API refused (it also refuses control and
+ * text-direction characters), or null when the reason was not the problem.
+ */
+export function reasonRefusal(error: unknown): string | null {
+  if (!(error instanceof ApiError) || error.code !== "VALIDATION_ERROR") {
+    return null;
+  }
+  return error.details.some((detail) => detail.field === "reason")
+    ? `Use plain text of ${REASON_MIN} to ${REASON_MAX} characters, without control or text-direction characters.`
+    : null;
+}
